@@ -11,6 +11,7 @@ _DEFAULTS: dict = {
         "model": "lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf",
         "temperature": 0.1,
         "max_tokens": 2048,
+        "plan_max_tokens": 8192,
         "timeout": 300,
         "enable_thinking": False,
     },
@@ -73,6 +74,7 @@ class ConfigSnapshot:
     model: str
     temperature: float
     max_tokens: int
+    plan_max_tokens: int
     timeout: int
     enable_thinking: bool
     # context
@@ -133,6 +135,7 @@ class ConfigManager:
             model=str(llm["model"]),
             temperature=float(llm["temperature"]),
             max_tokens=int(llm["max_tokens"]),
+            plan_max_tokens=int(llm.get("plan_max_tokens", 8192)),
             timeout=int(llm["timeout"]),
             enable_thinking=bool(llm["enable_thinking"]),
             context_max_bytes=int(ctx["max_bytes"]),

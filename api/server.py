@@ -16,8 +16,8 @@ from fastapi.staticfiles import StaticFiles
 from agent.runner import run_agent
 from config.manager import ConfigManager
 from events.bus import EventBus
-from events.event_types import STEP_START, STEP_DONE, TOOL_RESULT, TOOL_CALL
-from llm.client import list_models, get_model_context_window
+from events.event_types import STEP_START, STEP_DONE, TOOL_RESULT, TOOL_CALL, EXEC_STEP_FAILED, SESSION_END
+from llm.client import list_models, get_model_info
 from logger.logger import py_logger, WS_CLIENTS, LOG_BUFFER
 
 _HERE       = Path(__file__).resolve().parent
@@ -32,13 +32,15 @@ app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 _run_lock = asyncio.Lock()
 
 _run_state: dict[str, Any] = {
-    "status":       "idle",   # idle | running | succeeded | failed
-    "task":         None,
-    "project_root": None,
-    "model":        None,
-    "started_at":   None,
-    "finished_at":  None,
-    "steps":        [],
+    "status":        "idle",   # idle | running | succeeded | failed
+    "task":          None,
+    "project_root":  None,
+    "model":         None,
+    "started_at":    None,
+    "finished_at":   None,
+    "steps":         [],
+    "summary":       None,     # final summary text from LLM
+    "files_written": [],       # files actually written
 }
 
 
@@ -107,11 +109,30 @@ async def save_settings(body: dict):
 
 @app.get("/api/models")
 async def get_models():
-    """Return list of models available in LM Studio."""
+    """Return list of models available in LM Studio with rich info."""
     loop = asyncio.get_event_loop()
-    cfg  = _config_mgr.load_snapshot()
+    cfg    = _config_mgr.load_snapshot()
     models = await loop.run_in_executor(None, list_models, cfg.base_url)
-    return {"models": models, "default": cfg.model}
+
+    # Enrich with native API info where available
+    async def _info(m_id: str):
+        info = await loop.run_in_executor(None, get_model_info, m_id, cfg.base_url)
+        if info:
+            return {
+                "id":                   info.id,
+                "architecture":         info.architecture,
+                "quantization":         info.quantization,
+                "parameter_count":      info.parameter_count,
+                "format":               info.format,
+                "max_context_length":   info.max_context_length,
+                "loaded_context_length": info.loaded_context_length,
+                "capabilities":         info.capabilities,
+            }
+        return {"id": m_id}
+
+    import asyncio as _aio
+    details = await _aio.gather(*[_info(m) for m in models])
+    return {"models": models, "default": cfg.model, "details": details}
 
 
 # ── Run API ────────────────────────────────────────────────────────────────
@@ -119,12 +140,14 @@ async def get_models():
 @app.get("/status")
 async def get_status():
     return {
-        "status":       _run_state["status"],
-        "task":         _run_state["task"],
-        "project_root": _run_state["project_root"],
-        "model":        _run_state["model"],
-        "started_at":   _run_state["started_at"],
-        "finished_at":  _run_state["finished_at"],
+        "status":        _run_state["status"],
+        "task":          _run_state["task"],
+        "project_root":  _run_state["project_root"],
+        "model":         _run_state["model"],
+        "started_at":    _run_state["started_at"],
+        "finished_at":   _run_state["finished_at"],
+        "summary":       _run_state["summary"],
+        "files_written": _run_state["files_written"],
     }
 
 
@@ -162,13 +185,15 @@ async def post_run(body: dict):
     loop = asyncio.get_event_loop()
 
     _run_state.update({
-        "status":       "running",
-        "task":         task,
-        "project_root": str(root),
-        "model":        cfg.model,
-        "started_at":   datetime.now(timezone.utc).isoformat(),
-        "finished_at":  None,
-        "steps":        [],
+        "status":        "running",
+        "task":          task,
+        "project_root":  str(root),
+        "model":         cfg.model,
+        "started_at":    datetime.now(timezone.utc).isoformat(),
+        "finished_at":   None,
+        "steps":         [],
+        "summary":       None,
+        "files_written": [],
     })
 
     py_logger.info(
@@ -203,6 +228,19 @@ async def post_run(body: dict):
                 if s["index"] == d["index"]:
                     s["status"] = d["status"]
                     break
+        elif event.kind == EXEC_STEP_FAILED:
+            d = event.data
+            reason = str(d.get("reason", ""))
+            if len(reason) > 300:
+                reason = reason[:300] + "…"
+            for s in _run_state["steps"]:
+                if s["action"] == d.get("action") and s["path"] == d.get("path"):
+                    s["result"] = reason
+                    break
+        elif event.kind == SESSION_END:
+            d = event.data
+            _run_state["summary"]       = d.get("summary", "")
+            _run_state["files_written"] = d.get("files_written", [])
 
     bus = EventBus(on_post=_on_event)
 

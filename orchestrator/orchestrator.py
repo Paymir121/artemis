@@ -49,6 +49,7 @@ class Orchestrator:
         self._reasoning_final_emitted    = False
         self._compile_check_done_emitted = False
         self._session_end_emitted        = False
+        self._final_summary: str         = ""
 
     # ------------------------------------------------------------------
     # Public API
@@ -76,7 +77,10 @@ class Orchestrator:
         if not self._write_memory(self._pending_memory):
             return False
         if not self._session_end_emitted:
-            self._bus.post(Event(kind=SESSION_END, data={}))
+            self._bus.post(Event(kind=SESSION_END, data={
+                "summary":       self._final_summary,
+                "files_written": list(self._written),
+            }))
             self._session_end_emitted = True
         self._state = self.COMPLETED
         return True
@@ -219,7 +223,8 @@ class Orchestrator:
             self._bus.post(Event(kind=REASONING_SUMMARY, data={"response_type": "final"}))
             self._reasoning_final_emitted = True
 
-        self._pending_memory = obj["data"].get("memory_updates", {})
+        self._pending_memory  = obj["data"].get("memory_updates", {})
+        self._final_summary   = str(obj["data"].get("summary", ""))
         return True
 
     def _write_memory(self, updates: dict) -> bool:

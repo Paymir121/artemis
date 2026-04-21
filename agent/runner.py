@@ -12,7 +12,7 @@ from config.manager import ConfigSnapshot
 from core.context_budget import ContextBudget
 from core.path_sandbox import PathSandbox
 from events.bus import EventBus
-from llm.client import chat, LLMError, get_model_context_window
+from llm.client import chat, LLMError, get_model_info
 from llm.prompts import (
     plan_messages, final_messages, file_request_messages,
     compress_messages, classify_messages,
@@ -35,25 +35,49 @@ def run_agent(task: str, root: Path, cfg: ConfigSnapshot, bus: EventBus) -> bool
     import dataclasses as _dc
     cfg = _dc.replace(cfg, model=_resolve_model(task, cfg))
 
-    # ── Log model + context window ─────────────────────────────────────────
-    ctx_window = get_model_context_window(cfg.model, cfg.base_url)
-    if ctx_window:
+    # ── Query model info from LM Studio native API ────────────────────────
+    model_info = get_model_info(cfg.model, cfg.base_url)
+    if model_info:
+        loaded_ctx = model_info.loaded_context_length
+        max_ctx    = model_info.max_context_length
         py_logger.info(
             f"MODEL  {cfg.model}"
-            f"  |  context_window={ctx_window:,} tokens"
-            f"  |  max_tokens={cfg.max_tokens}"
-            f"  |  budget={cfg.context_max_bytes:,} bytes"
+            f"  |  arch={model_info.architecture}"
+            f"  |  params={model_info.parameter_count}"
+            f"  |  quant={model_info.quantization}"
+            f"  |  format={model_info.format}"
         )
-        if cfg.max_tokens >= ctx_window:
-            py_logger.warning(
-                f"max_tokens ({cfg.max_tokens}) >= context_window ({ctx_window}) — "
-                f"reduce max_tokens to leave room for the prompt"
-            )
+        _ctx_parts = [
+            f"loaded={loaded_ctx:,}" if loaded_ctx else "loaded=unknown",
+            f"max={max_ctx:,}" if max_ctx else None,
+            f"plan_max={cfg.plan_max_tokens}",
+            f"budget={cfg.context_max_bytes:,}b",
+        ]
+        py_logger.info("CONTEXT  " + "  |  ".join(p for p in _ctx_parts if p))
+        if model_info.capabilities:
+            py_logger.info(f"CAPS  {model_info.capabilities}")
+        # Auto-cap plan_max_tokens to leave room for the prompt
+        effective_ctx = model_info.effective_context
+        if effective_ctx:
+            _PROMPT_RESERVE = 2048  # tokens reserved for the prompt
+            safe_plan_tokens = max(512, effective_ctx - _PROMPT_RESERVE)
+            if cfg.plan_max_tokens > safe_plan_tokens:
+                py_logger.warning(
+                    f"plan_max_tokens={cfg.plan_max_tokens} > safe limit {safe_plan_tokens} "
+                    f"(loaded_ctx={effective_ctx} − {_PROMPT_RESERVE} reserved). "
+                    f"Capping to {safe_plan_tokens}."
+                )
+                cfg = _dc.replace(cfg, plan_max_tokens=safe_plan_tokens)
+            if effective_ctx < 8192:
+                py_logger.warning(
+                    f"Context window is only {effective_ctx:,} tokens — "
+                    f"increase context_length in LM Studio for better results."
+                )
     else:
         py_logger.info(
             f"MODEL  {cfg.model}"
-            f"  |  context_window=unknown (LM Studio did not report it)"
-            f"  |  max_tokens={cfg.max_tokens}"
+            f"  |  info=unknown (LM Studio native API unavailable)"
+            f"  |  plan_max_tokens={cfg.plan_max_tokens}"
             f"  |  budget={cfg.context_max_bytes:,} bytes"
         )
 
@@ -104,18 +128,38 @@ def run_agent(task: str, root: Path, cfg: ConfigSnapshot, bus: EventBus) -> bool
     py_logger.info(f"Context ready: {len(context)} chars")
 
     # ── Phase 1: plan ──────────────────────────────────────────────────────
-    py_logger.info("Requesting plan from LLM...")
+    py_logger.info(f"Requesting plan from LLM (plan_max_tokens={cfg.plan_max_tokens})...")
+    plan_cfg = _dc.replace(cfg, max_tokens=cfg.plan_max_tokens)
     plan_raw = _llm_with_retry(
         plan_messages(
             task, str(root), context,
             enable_thinking=cfg.enable_thinking,
             system_prefix=cfg.system_prefix,
         ),
-        cfg,
+        plan_cfg,
     )
     if plan_raw is None:
         return False
     py_logger.info(f"Plan received ({len(plan_raw)} chars)")
+
+    # ── Phase 1 retry: tree-only context if plan is invalid ────────────────
+    if not _plan_parseable(plan_raw):
+        py_logger.warning(
+            "Plan parse failed — context window may be too small. "
+            "Retrying with tree-only context (smaller prompt)..."
+        )
+        tree_only = _build_file_tree(root, all_files)
+        plan_raw2 = _llm_with_retry(
+            plan_messages(
+                task, str(root), tree_only,
+                enable_thinking=cfg.enable_thinking,
+                system_prefix=cfg.system_prefix,
+            ),
+            plan_cfg,
+        )
+        if plan_raw2 is not None:
+            py_logger.info(f"Retry plan received ({len(plan_raw2)} chars)")
+            plan_raw = plan_raw2
 
     # ── Phase 2: execute ───────────────────────────────────────────────────
     py_logger.info("Executing plan...")
@@ -327,6 +371,15 @@ def _parse_file_request(raw: str, root: Path, all_files: list[Path]) -> list[Pat
     return result
 
 
+def _plan_parseable(raw: str) -> bool:
+    """Quick check: is the plan string valid JSON with the expected shape?"""
+    try:
+        obj = __import__("json").loads(raw)
+        return isinstance(obj, dict) and obj.get("type") == "plan"
+    except Exception:
+        return False
+
+
 def _llm_with_retry(messages: list[dict], cfg: ConfigSnapshot) -> str | None:
     for attempt in range(1, cfg.llm_retries + 1):
         try:
@@ -340,6 +393,10 @@ def _llm_with_retry(messages: list[dict], cfg: ConfigSnapshot) -> str | None:
                 base_url=cfg.base_url,
             )
         except LLMError as e:
+            msg = str(e)
+            if "finish_reason=length" in msg:
+                py_logger.warning(f"LLM truncated (context window too small): {msg}")
+                return None  # retrying won't help — context is the constraint
             py_logger.warning(f"LLM error (attempt {attempt}/{cfg.llm_retries}): {e}")
     py_logger.error(f"LLM failed after {cfg.llm_retries} attempts")
     return None
@@ -405,7 +462,7 @@ def _resolve_model(task: str, cfg: ConfigSnapshot) -> str:
     if mode == "auto":
         classifier = cfg.routing_classifier or cfg.routing_easy or cfg.model
         import dataclasses as _dc
-        clf_cfg = _dc.replace(cfg, model=classifier, max_tokens=16)
+        clf_cfg = _dc.replace(cfg, model=classifier, max_tokens=256)
         raw = _llm_with_retry(classify_messages(task), clf_cfg)
         if raw:
             level = raw.strip().lower().split()[0] if raw.strip() else ""

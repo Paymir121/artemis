@@ -150,13 +150,19 @@
                             </div>
 
                             <div class="row g-3 mb-3">
-                                <div class="col-md-6">
+                                <div class="col-md-4">
                                     <label class="form-label fw-semibold">Max tokens</label>
                                     <input class="form-control" type="number" name="max_tokens"
                                            min="256" step="256" placeholder="2048">
-                                    <small class="text-muted">Максимальная длина ответа LLM</small>
+                                    <small class="text-muted">Для final/classify/compress фаз</small>
                                 </div>
-                                <div class="col-md-6">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Plan max tokens</label>
+                                    <input class="form-control" type="number" name="plan_max_tokens"
+                                           min="1024" step="512" placeholder="8192">
+                                    <small class="text-muted">Для фазы плана — нужно больше для WRITE</small>
+                                </div>
+                                <div class="col-md-4">
                                     <label class="form-label fw-semibold">Timeout (сек)</label>
                                     <input class="form-control" type="number" name="timeout"
                                            min="10" step="10" placeholder="300">

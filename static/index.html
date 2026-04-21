@@ -106,7 +106,7 @@
                                 <div class="form-group">
                                     <label for="routingMode">Режим маршрутизации</label>
                                     <select id="routingMode" class="form-select">
-                                        <option value="">— из настроек —</option>
+                                        <option value="manual">Manual (llm.model)</option>
                                         <option value="easy">Easy (лёгкая модель)</option>
                                         <option value="medium">Medium (средняя)</option>
                                         <option value="hard">Hard (мощная)</option>
@@ -130,6 +130,33 @@
 
         </div><!-- /row -->
 
+        <!-- ── Results card ───────────────────────────────────────────── -->
+        <div class="row g-4 mt-0" id="resultsSection" style="display:none!important">
+            <div class="col-12">
+                <div class="page-card" id="resultsCard">
+                    <div class="page-card-header">
+                        <span class="page-card-title" id="resultsTitle">
+                            <i class="fas fa-flag-checkered me-2 text-primary"></i>Итог выполнения
+                        </span>
+                        <span id="resultsBadge" class="status-badge" style="font-size:12px"></span>
+                    </div>
+                    <div class="page-card-body">
+                        <p id="resultsSummary" class="mb-3" style="white-space:pre-wrap"></p>
+                        <div id="resultsFiles" style="display:none">
+                            <div class="fw-semibold mb-1" style="font-size:13px">
+                                <i class="fas fa-file-pen me-1 text-success"></i>Изменённые файлы:
+                            </div>
+                            <ul id="resultsFileList" class="mb-0"
+                                style="font-family:Consolas,monospace;font-size:12px;padding-left:1.2rem"></ul>
+                        </div>
+                        <div id="resultsNoFiles" class="text-muted" style="font-size:13px;display:none">
+                            <i class="fas fa-info-circle me-1"></i>Файлы не изменялись
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- ── Steps card ──────────────────────────────────────────── -->
         <div class="row g-4 mt-0" id="stepsSection" style="display:none!important">
             <div class="col-12">
@@ -148,6 +175,7 @@
                                     <th style="width:90px">Действие</th>
                                     <th>Путь</th>
                                     <th style="width:90px">Статус</th>
+                                    <th>Результат / Ошибка</th>
                                 </tr>
                             </thead>
                             <tbody id="stepsBody"></tbody>

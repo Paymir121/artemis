@@ -15,6 +15,7 @@ def main() -> None:
         host=cfg.api_host,
         port=cfg.api_port,
         reload=False,
+        access_log=False,
     )
 
 

@@ -28,8 +28,54 @@ async function pollStatus() {
             if (runBtn) runBtn.disabled = false;
             if (_pollTimer) { clearInterval(_pollTimer); _pollTimer = null; }
         }
+        renderResults(d);
         await pollSteps();
     } catch (_) {}
+}
+
+// ── Results card ──────────────────────────────────────────────────────────
+function renderResults(d) {
+    const section = $("resultsSection");
+    if (!section) return;
+
+    const terminal = d.status === "succeeded" || d.status === "failed";
+    if (!terminal || !d.summary) {
+        section.style.setProperty("display", "none", "important");
+        return;
+    }
+    section.style.removeProperty("display");
+
+    const badge    = $("resultsBadge");
+    const summary  = $("resultsSummary");
+    const filesDiv = $("resultsFiles");
+    const noFiles  = $("resultsNoFiles");
+    const fileList = $("resultsFileList");
+    const card     = $("resultsCard");
+
+    // Status colour
+    if (badge) {
+        badge.className = `status-badge ${d.status}`;
+        badge.innerHTML = `<span class="status-dot"></span>${d.status === "succeeded" ? "Успешно" : "Ошибка"}`;
+    }
+    if (card) {
+        card.style.borderLeft = d.status === "succeeded"
+            ? "3px solid var(--green, #22c55e)"
+            : "3px solid var(--red, #ef4444)";
+    }
+
+    if (summary) summary.textContent = d.summary || "";
+
+    const files = d.files_written || [];
+    if (filesDiv && noFiles && fileList) {
+        if (files.length) {
+            filesDiv.style.display = "";
+            noFiles.style.display  = "none";
+            fileList.innerHTML = files.map(f => `<li>${escHtml(f)}</li>`).join("");
+        } else {
+            filesDiv.style.display = "none";
+            noFiles.style.display  = "";
+        }
+    }
 }
 
 // ── Steps ─────────────────────────────────────────────────────────────────
@@ -65,11 +111,15 @@ function renderSteps(steps) {
         const aIcon = ACTION_ICONS[s.action] || "fa-cog";
         const sClass = STATUS_CLASSES[s.status] || "";
         const sIcon  = STATUS_ICONS[s.status]  || "fa-circle";
+        const errCell = s.result
+            ? `<span class="text-danger" style="font-size:12px;font-family:Consolas,monospace">${escHtml(s.result)}</span>`
+            : "";
         return `<tr>
             <td class="text-muted">${s.index + 1}</td>
             <td><i class="fas ${aIcon} me-1"></i>${s.action}</td>
             <td style="font-family:Consolas,monospace;font-size:12px;word-break:break-all">${escHtml(s.path)}</td>
             <td class="${sClass}"><i class="fas ${sIcon} me-1"></i>${s.status}</td>
+            <td>${errCell}</td>
         </tr>`;
     }).join("");
 }
@@ -141,7 +191,7 @@ async function loadConfig() {
             rootInput.value = d.work_dir;
         }
         const routingMode = $("routingMode");
-        if (routingMode && !routingMode.value && d.routing?.mode) {
+        if (routingMode && d.routing?.mode) {
             routingMode.value = d.routing.mode;
         }
     } catch (_) {}

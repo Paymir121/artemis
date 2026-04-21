@@ -40,6 +40,7 @@ config.json        — all settings
     "model": "...",
     "temperature": 0.1,
     "max_tokens": 2048,
+    "plan_max_tokens": 8192,
     "timeout": 300,
     "enable_thinking": false
   },
@@ -84,16 +85,18 @@ config.json        — all settings
 Set `work_dir` in config.json to specify the default project directory. The agent uses this when no `project_root` is provided in the `/run` request.
 
 ### Step Tracking
-The main page shows a real-time table of execution steps (READ/WRITE/VALIDATE/MCP) with status icons. Endpoint `GET /steps` returns the current step list.
+The main page shows a real-time table of execution steps (READ/WRITE/VALIDATE/MCP) with status icons and a "Результат / Ошибка" column. When a step fails, the error message from the tool (e.g. SandboxViolation, write error, compile error) is displayed inline. Endpoint `GET /steps` returns the current step list.
 
 ### System Prompts
 Configure custom instructions prepended to the planning system prompt. Choose from presets (default, python_complex) or write your own. Managed in Settings → Промпты.
 
 ### Model Routing
-Route tasks to different models based on complexity:
+Route tasks to different models based on complexity. The routing mode selector on the main page is pre-filled from `routing.mode` in settings and can be overridden per-run:
 - **Manual**: fixed model from `llm.model`
 - **Easy/Medium/Hard**: always use the configured model for that tier
 - **Auto**: a lightweight classifier model first classifies the task as easy/medium/hard, then the appropriate model executes it
+
+The `/run` endpoint accepts `routing_mode` to override the setting for a single run.
 
 ### Context Compression
 If the execution events log exceeds `events_compress_threshold` characters, the agent calls the LLM to summarize it before the final phase. Prevents context overflow on long runs.

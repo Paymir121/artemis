@@ -61,7 +61,8 @@ Your response MUST match this schema exactly:
 
 Rules:
 - steps must not be empty
-- WRITE steps MUST include "content" with the complete file content
+- CRITICAL: if the task requires creating or modifying any files, you MUST include WRITE steps with complete file content. A plan with only READ steps accomplishes nothing — READ is only for gathering context before writing.
+- WRITE steps MUST include "content" with the COMPLETE new file content (not a diff, not a fragment — the entire file)
 - READ and VALIDATE steps must NOT include "content"
 - affected_files is required when any step is WRITE; list every WRITE path
 - All paths must be relative (no leading /, no ..)

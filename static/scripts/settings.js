@@ -136,11 +136,25 @@ async function loadRoutingModels() {
     selects.forEach(s => { s.disabled = true; });
 
     let models = [];
+    let details = [];
     try {
         const r = await fetch("/api/models");
         const d = await r.json();
-        models = d.models || [];
+        models  = d.models  || [];
+        details = d.details || [];
     } catch (_) {}
+
+    // Build label map: id → display label with context info
+    const labelMap = {};
+    details.forEach(d => {
+        if (!d.id) return;
+        const parts = [];
+        if (d.parameter_count) parts.push(d.parameter_count);
+        if (d.quantization)    parts.push(d.quantization);
+        const ctx = d.loaded_context_length || d.max_context_length;
+        if (ctx) parts.push(`${(ctx / 1024).toFixed(0)}k ctx`);
+        labelMap[d.id] = parts.length ? `${d.id}  [${parts.join(" · ")}]` : d.id;
+    });
 
     const routing = _routingCurrent;
     const currentVals = {
@@ -152,20 +166,18 @@ async function loadRoutingModels() {
 
     selects.forEach(sel => {
         const cur = currentVals[sel.name] || "";
-        // Rebuild options
         sel.innerHTML = '<option value="">— по умолчанию (llm.model) —</option>';
         models.forEach(m => {
             const opt = document.createElement("option");
             opt.value = m;
-            opt.textContent = m;
+            opt.textContent = labelMap[m] || m;
             sel.appendChild(opt);
         });
-        // Set current value; if not in list, add it
         if (cur) {
             if (!models.includes(cur)) {
                 const opt = document.createElement("option");
                 opt.value = cur;
-                opt.textContent = cur + " (сохранено)";
+                opt.textContent = (labelMap[cur] || cur) + " (сохранено)";
                 sel.appendChild(opt);
             }
             sel.value = cur;
@@ -311,7 +323,20 @@ async function loadModelsSettings() {
         const r = await fetch("/api/models");
         const d = await r.json();
         const models  = d.models  || [];
+        const details = d.details || [];
         const current = sel.dataset.current || d.default || "";
+
+        // Build label map
+        const labelMap = {};
+        details.forEach(info => {
+            if (!info.id) return;
+            const parts = [];
+            if (info.parameter_count) parts.push(info.parameter_count);
+            if (info.quantization)    parts.push(info.quantization);
+            const ctx = info.loaded_context_length || info.max_context_length;
+            if (ctx) parts.push(`${(ctx / 1024).toFixed(0)}k ctx`);
+            labelMap[info.id] = parts.length ? `${info.id}  [${parts.join(" · ")}]` : info.id;
+        });
 
         sel.innerHTML = "";
         if (!models.length) {
@@ -320,7 +345,7 @@ async function loadModelsSettings() {
             models.forEach(m => {
                 const opt = document.createElement("option");
                 opt.value = m;
-                opt.textContent = m;
+                opt.textContent = labelMap[m] || m;
                 if (m === current) opt.selected = true;
                 sel.appendChild(opt);
             });
