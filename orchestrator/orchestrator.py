@@ -1,0 +1,212 @@
+import json
+from pathlib import Path
+
+from core.path_sandbox import PathSandbox
+from core.context_budget import ContextBudget
+from events.bus import EventBus
+from events.event_types import (
+    Event,
+    REASONING_SUMMARY, TOOL_CALL, TOOL_RESULT,
+    CONTEXT_TRUNCATED, COMPILE_CHECK_DONE,
+    EXEC_STEP_FAILED, ERROR, SESSION_END,
+)
+from memory.manager import MemoryManager, MemoryWriteDenied
+from schema.parser import parse_response, ParseError
+from schema.validator import validate_response, ValidationError
+from schema.final_enforcer import enforce_final
+from tools.registry import ToolRegistry
+from utils.path_utils import to_posix_relative
+
+
+class Orchestrator:
+    EXECUTING = "EXECUTING"
+    FAILED    = "FAILED"
+    ABORTED   = "ABORTED"
+    COMPLETED = "COMPLETED"
+
+    def __init__(
+        self,
+        registry: ToolRegistry,
+        memory: MemoryManager,
+        bus: EventBus,
+        sandbox: PathSandbox,
+        budget: ContextBudget,
+        project_root: str | Path,
+    ):
+        self._registry = registry
+        self._memory   = memory
+        self._bus      = bus
+        self._sandbox  = sandbox
+        self._budget   = budget
+        self._root     = Path(project_root).resolve()
+        self._state    = self.EXECUTING
+        self._written: list[str] = []
+        self._pending_memory: dict = {}
+        # event cardinality guards
+        self._reasoning_plan_emitted     = False
+        self._reasoning_final_emitted    = False
+        self._compile_check_done_emitted = False
+        self._session_end_emitted        = False
+
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
+
+    def run(self, plan_raw: str, final_raw: str) -> bool:
+        if not self.run_plan(plan_raw):
+            return False
+        return self.complete(final_raw)
+
+    def run_plan(self, plan_raw: str) -> bool:
+        """Phase 1: validate plan, execute steps, run compile check."""
+        if self._state != self.EXECUTING:
+            return False
+        if not self._ingest_plan(plan_raw):
+            return False
+        return self._run_compile_check()
+
+    def complete(self, final_raw: str) -> bool:
+        """Phase 2: validate final, write memory, emit SESSION_END."""
+        if self._state != self.EXECUTING:
+            return False
+        if not self._ingest_final(final_raw):
+            return False
+        if not self._write_memory(self._pending_memory):
+            return False
+        if not self._session_end_emitted:
+            self._bus.post(Event(kind=SESSION_END, data={}))
+            self._session_end_emitted = True
+        self._state = self.COMPLETED
+        return True
+
+    # ------------------------------------------------------------------
+    # Internals
+    # ------------------------------------------------------------------
+
+    def _ingest_plan(self, raw: str) -> bool:
+        try:
+            obj = parse_response(raw)
+            validate_response(obj)
+        except (ParseError, ValidationError) as e:
+            self._state = self.ABORTED
+            self._bus.post(Event(kind=ERROR, data={"message": str(e)}))
+            return False
+
+        if not self._reasoning_plan_emitted:
+            self._bus.post(Event(kind=REASONING_SUMMARY, data={"response_type": "plan"}))
+            self._reasoning_plan_emitted = True
+
+        for step in obj["data"]["steps"]:
+            if not self._execute_step(step):
+                return False
+
+        return True
+
+    def _execute_step(self, step: dict) -> bool:
+        action = step["action"]
+        path   = step["path"]
+
+        if action == "READ":
+            return self._step_read(path)
+        if action == "WRITE":
+            return self._step_write(path, step.get("content", ""))
+        if action == "VALIDATE":
+            return self._step_validate(path)
+        return True  # unreachable — validator enforces allowed actions
+
+    def _step_read(self, path: str) -> bool:
+        self._bus.post(Event(kind=TOOL_CALL, data={"tool": "read_file", "path": path}))
+        result = self._registry.dispatch(
+            "read_file", {"path": path}, self._sandbox, "EXECUTION", self._budget
+        )
+        self._bus.post(Event(kind=TOOL_RESULT, data={"content": result.content, "truncated": result.was_truncated}))
+        if result.was_truncated:
+            self._bus.post(Event(kind=CONTEXT_TRUNCATED, data={"path": path}))
+        if not result.ok:
+            self._bus.post(Event(kind=EXEC_STEP_FAILED, data={"action": "READ", "path": path, "reason": result.content}))
+            self._state = self.FAILED
+            return False
+        return True
+
+    def _step_write(self, path: str, content: str) -> bool:
+        self._bus.post(Event(kind=TOOL_CALL, data={"tool": "write_file", "path": path}))
+        result = self._registry.dispatch(
+            "write_file", {"path": path, "content": content}, self._sandbox, "EXECUTION", self._budget
+        )
+        self._bus.post(Event(kind=TOOL_RESULT, data={"content": result.content}))
+        if not result.ok:
+            self._bus.post(Event(kind=EXEC_STEP_FAILED, data={"action": "WRITE", "path": path, "reason": result.content}))
+            self._state = self.FAILED
+            return False
+        self._track_written(path)
+        return True
+
+    def _step_validate(self, path: str) -> bool:
+        self._bus.post(Event(kind=TOOL_CALL, data={"tool": "compile_check", "path": path}))
+        result = self._registry.dispatch(
+            "compile_check", {"paths": [path]}, self._sandbox, "VALIDATION", self._budget
+        )
+        self._bus.post(Event(kind=TOOL_RESULT, data={"content": result.content}))
+        if not result.ok:
+            self._bus.post(Event(kind=EXEC_STEP_FAILED, data={"action": "VALIDATE", "path": path, "reason": result.content}))
+            self._state = self.FAILED
+            return False
+        return True
+
+    def _run_compile_check(self) -> bool:
+        if self._state != self.EXECUTING:
+            return False
+        py_files = [p for p in self._written if p.endswith(".py")]
+        if not py_files:
+            return True
+        result = self._registry.dispatch(
+            "compile_check", {"paths": self._written}, self._sandbox, "VALIDATION", self._budget
+        )
+        parsed = json.loads(result.content)
+        if not self._compile_check_done_emitted:
+            self._bus.post(Event(kind=COMPILE_CHECK_DONE, data=parsed))
+            self._compile_check_done_emitted = True
+        if not parsed["all_ok"]:
+            self._state = self.FAILED
+            return False
+        return True
+
+    def _ingest_final(self, raw: str) -> bool:
+        if self._state != self.EXECUTING:
+            return False
+        try:
+            obj = parse_response(raw)
+            validate_response(obj)
+            enforce_final(obj, self._written)
+        except (ParseError, ValidationError) as e:
+            self._state = self.ABORTED
+            self._bus.post(Event(kind=ERROR, data={"message": str(e)}))
+            return False
+
+        if not self._reasoning_final_emitted:
+            self._bus.post(Event(kind=REASONING_SUMMARY, data={"response_type": "final"}))
+            self._reasoning_final_emitted = True
+
+        self._pending_memory = obj["data"].get("memory_updates", {})
+        return True
+
+    def _write_memory(self, updates: dict) -> bool:
+        if self._state != self.EXECUTING:
+            return False
+        for filename, content in updates.items():
+            try:
+                self._memory.write_file(filename, content)
+            except (MemoryWriteDenied, OSError) as e:
+                self._bus.post(Event(kind=ERROR, data={"message": str(e)}))
+                self._state = self.FAILED
+                return False
+        return True
+
+    def _track_written(self, path: str) -> None:
+        try:
+            resolved = self._sandbox.validate(path)
+            posix = to_posix_relative(resolved, self._root)
+        except Exception:
+            return
+        if posix not in self._written:
+            self._written.append(posix)

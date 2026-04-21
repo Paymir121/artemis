@@ -1,0 +1,74 @@
+import json
+import re
+import urllib.request
+import urllib.error
+
+LM_STUDIO_BASE = "http://localhost:1234/v1"
+DEFAULT_MODEL = "lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf"
+
+
+class LLMError(Exception):
+    pass
+
+
+def list_models() -> list[str]:
+    """Return model IDs available in LM Studio. Empty list if unreachable."""
+    req = urllib.request.Request(f"{LM_STUDIO_BASE}/models", method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read())
+        return [m["id"] for m in data.get("data", [])]
+    except Exception:
+        return []
+
+
+def chat(
+    messages: list[dict],
+    model: str = DEFAULT_MODEL,
+    temperature: float = 0.1,
+    timeout: int = 300,
+) -> str:
+    payload = json.dumps({
+        "model": model,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": 2048,
+        "stream": False,
+        # Qwen3: disable extended thinking to prevent infinite reasoning loops
+        "enable_thinking": False,
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        f"{LM_STUDIO_BASE}/chat/completions",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read())
+    except urllib.error.URLError as e:
+        raise LLMError(f"LM Studio unreachable at {LM_STUDIO_BASE}: {e}") from e
+    except Exception as e:
+        raise LLMError(f"LLM request failed: {e}") from e
+
+    raw = data["choices"][0]["message"]["content"]
+    return _clean(raw)
+
+
+def _clean(text: str) -> str:
+    """Strip thinking blocks and markdown fences, return raw JSON string."""
+    # Qwen3 thinking tags
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+    text = text.strip()
+    # markdown code fences: ```json ... ``` or ``` ... ```
+    m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    if m:
+        return m.group(1).strip()
+    # bare JSON object
+    start = text.find("{")
+    end = text.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        return text[start : end + 1]
+    return text
