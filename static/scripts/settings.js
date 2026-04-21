@@ -120,17 +120,58 @@ async function savePrompts() {
 }
 
 // ── Routing ───────────────────────────────────────────────────────────────
+let _routingCurrent = {};
+
 function loadRoutingForm(routing) {
+    _routingCurrent = routing;
     const mode = $("routingMode");
     if (mode) mode.value = routing.mode || "manual";
-    const models = routing.models || {};
-    const form = $("form-routing");
-    if (!form) return;
-    form.querySelector("[name='model_easy']")  .value = models.easy   || "";
-    form.querySelector("[name='model_medium']").value = models.medium || "";
-    form.querySelector("[name='model_hard']")  .value = models.hard   || "";
-    form.querySelector("[name='classifier_model']").value = routing.classifier_model || "";
     onRoutingModeChange();
+    // Models will be set after loadRoutingModels() populates the selects
+    loadRoutingModels();
+}
+
+async function loadRoutingModels() {
+    const selects = document.querySelectorAll(".routing-model-select");
+    selects.forEach(s => { s.disabled = true; });
+
+    let models = [];
+    try {
+        const r = await fetch("/api/models");
+        const d = await r.json();
+        models = d.models || [];
+    } catch (_) {}
+
+    const routing = _routingCurrent;
+    const currentVals = {
+        model_easy:        (routing.models || {}).easy   || "",
+        model_medium:      (routing.models || {}).medium || "",
+        model_hard:        (routing.models || {}).hard   || "",
+        classifier_model:  routing.classifier_model      || "",
+    };
+
+    selects.forEach(sel => {
+        const cur = currentVals[sel.name] || "";
+        // Rebuild options
+        sel.innerHTML = '<option value="">— по умолчанию (llm.model) —</option>';
+        models.forEach(m => {
+            const opt = document.createElement("option");
+            opt.value = m;
+            opt.textContent = m;
+            sel.appendChild(opt);
+        });
+        // Set current value; if not in list, add it
+        if (cur) {
+            if (!models.includes(cur)) {
+                const opt = document.createElement("option");
+                opt.value = cur;
+                opt.textContent = cur + " (сохранено)";
+                sel.appendChild(opt);
+            }
+            sel.value = cur;
+        }
+        sel.disabled = false;
+    });
 }
 
 function onRoutingModeChange() {

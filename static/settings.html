@@ -403,32 +403,46 @@
                                     <option value="auto">Авто — модель выбирает классификатор</option>
                                 </select>
                             </div>
+                            <div class="d-flex justify-content-end mb-2">
+                                <button type="button" class="btn-secondary btn-sm"
+                                        onclick="loadRoutingModels()" title="Обновить список моделей">
+                                    <i class="fas fa-sync-alt me-1"></i> Обновить модели
+                                </button>
+                            </div>
                             <div class="page-card mb-3" style="background:var(--surface-2)">
                                 <div class="page-card-body">
                                     <div class="mb-3">
                                         <label class="form-label fw-semibold">Модель: Лёгкий</label>
-                                        <input class="form-control" type="text" name="model_easy"
-                                               placeholder="(пусто = использовать llm.model)">
+                                        <select class="form-select routing-model-select" name="model_easy"
+                                                style="font-family:Consolas,monospace;font-size:13px">
+                                            <option value="">— по умолчанию (llm.model) —</option>
+                                        </select>
                                         <small class="text-muted">Быстрая модель — простые задачи: rename, fix typo, add comment</small>
                                     </div>
                                     <div class="mb-3">
                                         <label class="form-label fw-semibold">Модель: Средний</label>
-                                        <input class="form-control" type="text" name="model_medium"
-                                               placeholder="(пусто = использовать llm.model)">
+                                        <select class="form-select routing-model-select" name="model_medium"
+                                                style="font-family:Consolas,monospace;font-size:13px">
+                                            <option value="">— по умолчанию (llm.model) —</option>
+                                        </select>
                                         <small class="text-muted">Основная модель — рефакторинг, добавление фичи</small>
                                     </div>
                                     <div class="mb-3">
                                         <label class="form-label fw-semibold">Модель: Сложный</label>
-                                        <input class="form-control" type="text" name="model_hard"
-                                               placeholder="(пусто = использовать llm.model)">
+                                        <select class="form-select routing-model-select" name="model_hard"
+                                                style="font-family:Consolas,monospace;font-size:13px">
+                                            <option value="">— по умолчанию (llm.model) —</option>
+                                        </select>
                                         <small class="text-muted">Тяжёлая модель — архитектурные изменения, новые подсистемы</small>
                                     </div>
                                 </div>
                             </div>
                             <div class="mb-4" id="classifierGroup">
                                 <label class="form-label fw-semibold">Модель-классификатор (режим Авто)</label>
-                                <input class="form-control" type="text" name="classifier_model"
-                                       placeholder="(пусто = использовать лёгкую модель)">
+                                <select class="form-select routing-model-select" name="classifier_model"
+                                        style="font-family:Consolas,monospace;font-size:13px">
+                                    <option value="">— лёгкая модель (или llm.model если не задана) —</option>
+                                </select>
                                 <small class="text-muted">Эта лёгкая модель классифицирует задачу как easy/medium/hard и выбирает основную модель</small>
                             </div>
                             <div class="d-flex align-items-center gap-3">

@@ -11,7 +11,12 @@
     "max_bytes": 131072,
     "max_file_bytes": 1500,
     "max_context_bytes": 7000,
-    "large_project_threshold": 50
+    "large_project_threshold": 50,
+    "mega_project_threshold": 200,
+    "strip_comments": true,
+    "use_symbol_index": true,
+    "ignored_patterns": [],
+    "events_compress_threshold": 8000
   },
   "agent": {
     "llm_retries": 3
@@ -19,5 +24,26 @@
   "api": {
     "host": "127.0.0.1",
     "port": 8000
+  },
+  "work_dir": "C:\\dev\\artemis",
+  "prompts": {
+    "enabled": true,
+    "active_preset": "default",
+    "presets": {
+      "default": "",
+      "python_complex": "You are working on a large, complex Python project. Prefer small focused modules with clear responsibilities. Always use type hints and dataclasses. Never mix I/O with business logic. Validate all paths through PathSandbox. Write atomic file operations (tmp + os.replace). Avoid touching legacy/commented-out code unless the task explicitly requires it."
+    }
+  },
+  "routing": {
+    "mode": "manual",
+    "models": {
+      "easy": "qwen/qwen3.5-9b",
+      "medium": "qwen/qwen3.5-9b",
+      "hard": "qwen/qwen3.6-35b-a3b"
+    },
+    "classifier_model": ""
+  },
+  "mcp": {
+    "servers": []
   }
 }

@@ -12,7 +12,7 @@ from config.manager import ConfigSnapshot
 from core.context_budget import ContextBudget
 from core.path_sandbox import PathSandbox
 from events.bus import EventBus
-from llm.client import chat, LLMError
+from llm.client import chat, LLMError, get_model_context_window
 from llm.prompts import (
     plan_messages, final_messages, file_request_messages,
     compress_messages, classify_messages,
@@ -34,6 +34,28 @@ def run_agent(task: str, root: Path, cfg: ConfigSnapshot, bus: EventBus) -> bool
     """Execute the full agent pipeline (phases 0–4). Returns True on success."""
     import dataclasses as _dc
     cfg = _dc.replace(cfg, model=_resolve_model(task, cfg))
+
+    # ── Log model + context window ─────────────────────────────────────────
+    ctx_window = get_model_context_window(cfg.model, cfg.base_url)
+    if ctx_window:
+        py_logger.info(
+            f"MODEL  {cfg.model}"
+            f"  |  context_window={ctx_window:,} tokens"
+            f"  |  max_tokens={cfg.max_tokens}"
+            f"  |  budget={cfg.context_max_bytes:,} bytes"
+        )
+        if cfg.max_tokens >= ctx_window:
+            py_logger.warning(
+                f"max_tokens ({cfg.max_tokens}) >= context_window ({ctx_window}) — "
+                f"reduce max_tokens to leave room for the prompt"
+            )
+    else:
+        py_logger.info(
+            f"MODEL  {cfg.model}"
+            f"  |  context_window=unknown (LM Studio did not report it)"
+            f"  |  max_tokens={cfg.max_tokens}"
+            f"  |  budget={cfg.context_max_bytes:,} bytes"
+        )
 
     memory_dir   = root / ".artemis_memory"
     sandbox      = PathSandbox(root)
@@ -106,11 +128,9 @@ def run_agent(task: str, root: Path, cfg: ConfigSnapshot, bus: EventBus) -> bool
     py_logger.info("Requesting final summary from LLM...")
     events_log = _format_events(bus.all())
     if len(events_log) > cfg.events_compress_threshold:
-        py_logger.info(f"Events log too long ({len(events_log)} chars) — compressing...")
-        compressed = _llm_with_retry(compress_messages(events_log), cfg)
-        if compressed:
-            events_log = compressed
-            py_logger.info(f"Events log compressed to {len(events_log)} chars")
+        events_log = _compress_events(events_log, cfg)
+    # Hard cap: final prompt must not overflow context window
+    events_log = _truncate_log(events_log, _FINAL_LOG_MAX_CHARS)
     final_raw  = _llm_with_retry(
         final_messages(task, orch._written, events_log, enable_thinking=cfg.enable_thinking),
         cfg,
@@ -327,6 +347,45 @@ def _llm_with_retry(messages: list[dict], cfg: ConfigSnapshot) -> str | None:
 
 def _format_events(events: list) -> str:
     return "\n".join(f"[{e.kind}] {e.data}" for e in events)
+
+
+# ── Context-safe log handling ──────────────────────────────────────────────
+# At ~4 chars/token: reserve ~150 tokens for system, ~600 for response → ~3346 for input
+# Use conservative 12 000 chars for compress input, 8 000 for final events section.
+_COMPRESS_MAX_INPUT_CHARS = 12_000
+_FINAL_LOG_MAX_CHARS      =  8_000
+# max_tokens for compression response (short summary, not full output)
+_COMPRESS_MAX_TOKENS      =    600
+
+
+def _truncate_log(log: str, max_chars: int) -> str:
+    """Keep head + tail of log, insert marker for dropped middle."""
+    if len(log) <= max_chars:
+        return log
+    head = max_chars * 2 // 3
+    tail = max_chars - head
+    dropped = len(log) - max_chars
+    return log[:head] + f"\n... [{dropped} chars truncated] ...\n" + log[-tail:]
+
+
+def _compress_events(events_log: str, cfg: ConfigSnapshot) -> str:
+    """Try LLM compression; fall back to dumb truncation if it fails."""
+    py_logger.info(f"Events log too long ({len(events_log)} chars) — compressing...")
+
+    # Truncate input so it fits the model's context window
+    input_log = _truncate_log(events_log, _COMPRESS_MAX_INPUT_CHARS)
+
+    import dataclasses as _dc
+    compress_cfg = _dc.replace(cfg, max_tokens=_COMPRESS_MAX_TOKENS)
+    compressed = _llm_with_retry(compress_messages(input_log), compress_cfg)
+
+    if compressed:
+        py_logger.info(f"Events log compressed to {len(compressed)} chars via LLM")
+        return compressed
+
+    # LLM compression failed — use dumb truncation
+    py_logger.warning("LLM compression failed — applying dumb truncation")
+    return _truncate_log(events_log, _FINAL_LOG_MAX_CHARS)
 
 
 def _resolve_model(task: str, cfg: ConfigSnapshot) -> str:

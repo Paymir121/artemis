@@ -17,7 +17,7 @@ from agent.runner import run_agent
 from config.manager import ConfigManager
 from events.bus import EventBus
 from events.event_types import STEP_START, STEP_DONE
-from llm.client import list_models
+from llm.client import list_models, get_model_context_window
 from logger.logger import py_logger, WS_CLIENTS, LOG_BUFFER
 
 _HERE       = Path(__file__).resolve().parent
@@ -110,7 +110,7 @@ async def get_models():
     """Return list of models available in LM Studio."""
     loop = asyncio.get_event_loop()
     cfg  = _config_mgr.load_snapshot()
-    models = await loop.run_in_executor(None, list_models)
+    models = await loop.run_in_executor(None, list_models, cfg.base_url)
     return {"models": models, "default": cfg.model}
 
 
@@ -137,6 +137,8 @@ async def post_run(body: dict):
     if _run_state["status"] == "running":
         raise HTTPException(409, "An agent run is already in progress")
 
+    cfg = _config_mgr.load_snapshot()
+
     project_root_str = (body.get("project_root") or "").strip()
     if project_root_str:
         root = Path(project_root_str).expanduser().resolve()
@@ -146,8 +148,6 @@ async def post_run(body: dict):
         root = _HERE.parent
     if not root.is_dir():
         raise HTTPException(400, f"project_root not found: {root}")
-
-    cfg = _config_mgr.load_snapshot()
 
     # Allow per-run model override from UI
     model_override = (body.get("model") or "").strip()

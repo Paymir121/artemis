@@ -11,15 +11,32 @@ class LLMError(Exception):
     pass
 
 
-def list_models() -> list[str]:
+def list_models(base_url: str = LM_STUDIO_BASE) -> list[str]:
     """Return model IDs available in LM Studio. Empty list if unreachable."""
-    req = urllib.request.Request(f"{LM_STUDIO_BASE}/models", method="GET")
+    req = urllib.request.Request(f"{base_url}/models", method="GET")
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read())
         return [m["id"] for m in data.get("data", [])]
     except Exception:
         return []
+
+
+def get_model_context_window(model: str, base_url: str = LM_STUDIO_BASE) -> int | None:
+    """Return context window size (tokens) for *model* from LM Studio. None if unknown."""
+    req = urllib.request.Request(f"{base_url}/models", method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read())
+        for m in data.get("data", []):
+            if m.get("id") == model:
+                # LM Studio exposes context_length at top level or in model_info
+                ctx = m.get("context_length") or m.get("max_context_length")
+                if ctx:
+                    return int(ctx)
+        return None
+    except Exception:
+        return None
 
 
 def chat(
