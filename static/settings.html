@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artemis — Настройки</title>
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+<link rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="app-layout">
+
+<!-- ═══════════════════════════ SIDEBAR ═══════════════════════════════════ -->
+<aside class="app-sidebar">
+    <div class="sidebar-header">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+             stroke="#007AFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+            <polyline points="2 17 12 22 22 17"/>
+            <polyline points="2 12 12 17 22 12"/>
+        </svg>
+        <span class="service-title">Artemis</span>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a href="/" class="sidebar-link">
+            <span class="sidebar-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+            </span>
+            <span>Запуск</span>
+        </a>
+        <a href="/settings" class="sidebar-link active">
+            <span class="sidebar-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+                </svg>
+            </span>
+            <span>Настройки</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="sidebar-version">LM Studio agent v0.1</div>
+    </div>
+</aside>
+
+<!-- ═══════════════════════════ MAIN ══════════════════════════════════════ -->
+<main class="app-main">
+    <div class="container-fluid py-4 px-4">
+
+        <!-- Page header -->
+        <div class="page-header px-0 mb-4">
+            <div>
+                <div class="page-h1">Настройки</div>
+                <div class="page-desc">LLM, контекст, агент, сервер</div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <ul class="nav nav-tabs page-tabs-mockup mb-4" id="settingsTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" data-bs-toggle="tab"
+                        data-bs-target="#tab-llm" type="button">
+                    <i class="fas fa-brain me-1"></i> LLM
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" data-bs-toggle="tab"
+                        data-bs-target="#tab-context" type="button">
+                    <i class="fas fa-file-code me-1"></i> Контекст
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" data-bs-toggle="tab"
+                        data-bs-target="#tab-agent" type="button">
+                    <i class="fas fa-robot me-1"></i> Агент
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" data-bs-toggle="tab"
+                        data-bs-target="#tab-server" type="button">
+                    <i class="fas fa-server me-1"></i> Сервер
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+
+            <!-- ── LLM ────────────────────────────────────────────────── -->
+            <div class="tab-pane fade show active" id="tab-llm">
+                <div class="page-card">
+                    <div class="page-card-header">
+                        <span class="page-card-title">LLM — параметры подключения и генерации</span>
+                    </div>
+                    <div class="page-card-body">
+                        <form id="form-llm">
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Base URL</label>
+                                <input class="form-control" type="text" name="base_url"
+                                       placeholder="http://localhost:1234/v1">
+                                <small class="text-muted">Адрес LM Studio API (или другого OpenAI-совместимого сервера)</small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Модель по умолчанию</label>
+                                <div class="d-flex gap-2">
+                                    <select class="form-select" name="model" id="modelSelectSettings"
+                                            style="font-family:Consolas,monospace;font-size:13px">
+                                        <option value="">— загрузка —</option>
+                                    </select>
+                                    <button type="button" class="btn-secondary px-3"
+                                            onclick="loadModelsSettings()" title="Обновить список">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
+                                </div>
+                                <small class="text-muted">Выбранная модель сохраняется в config.json и используется при каждом запуске</small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Temperature</label>
+                                <input class="form-control" type="number" name="temperature"
+                                       step="0.01" min="0" max="2" placeholder="0.1">
+                                <small class="text-muted">Детерминированность ответов. 0.1 — минимальная случайность</small>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Max tokens</label>
+                                    <input class="form-control" type="number" name="max_tokens"
+                                           min="256" step="256" placeholder="2048">
+                                    <small class="text-muted">Максимальная длина ответа LLM</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Timeout (сек)</label>
+                                    <input class="form-control" type="number" name="timeout"
+                                           min="10" step="10" placeholder="300">
+                                    <small class="text-muted">Таймаут HTTP-запроса к LM Studio</small>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Режим думания (enable_thinking)</label>
+                                <select class="form-select" name="enable_thinking">
+                                    <option value="false">Выключено (быстро, /nothink)</option>
+                                    <option value="true">Включено (Qwen3 extended reasoning)</option>
+                                </select>
+                                <small class="text-muted">При включении убирает директиву /nothink из промптов — модель использует внутренний цикл рассуждений</small>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-3">
+                                <button type="button" class="btn-blue"
+                                        onclick="saveSection('llm', 'form-llm')">
+                                    <i class="fas fa-save me-1"></i> Сохранить
+                                </button>
+                                <span id="msg-llm" class="alert-sm"></span>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Контекст ───────────────────────────────────────────── -->
+            <div class="tab-pane fade" id="tab-context">
+                <div class="page-card">
+                    <div class="page-card-header">
+                        <span class="page-card-title">Контекст — лимиты файлов и токенов</span>
+                    </div>
+                    <div class="page-card-body">
+                        <form id="form-context">
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Context max bytes</label>
+                                <input class="form-control" type="number" name="max_bytes"
+                                       min="4096" step="4096" placeholder="131072">
+                                <small class="text-muted">Общий лимит контекста ContextBudget (байт). По умолчанию 128 KB</small>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Max file bytes</label>
+                                    <input class="form-control" type="number" name="max_file_bytes"
+                                           min="100" step="100" placeholder="1500">
+                                    <small class="text-muted">Максимум символов из одного файла при построении контекста</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Max context bytes</label>
+                                    <input class="form-control" type="number" name="max_context_bytes"
+                                           min="500" step="500" placeholder="7000">
+                                    <small class="text-muted">Суммарный лимит дерева файлов + содержимого (~1750 токенов)</small>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Large project threshold</label>
+                                <input class="form-control" type="number" name="large_project_threshold"
+                                       min="5" step="5" placeholder="50">
+                                <small class="text-muted">Количество файлов, выше которого включается фаза выбора файлов (Phase 0)</small>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-3">
+                                <button type="button" class="btn-blue"
+                                        onclick="saveSection('context', 'form-context')">
+                                    <i class="fas fa-save me-1"></i> Сохранить
+                                </button>
+                                <span id="msg-context" class="alert-sm"></span>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Агент ─────────────────────────────────────────────── -->
+            <div class="tab-pane fade" id="tab-agent">
+                <div class="page-card">
+                    <div class="page-card-header">
+                        <span class="page-card-title">Агент — поведение при выполнении</span>
+                    </div>
+                    <div class="page-card-body">
+                        <form id="form-agent">
+
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">LLM retries</label>
+                                <input class="form-control" type="number" name="llm_retries"
+                                       min="1" max="10" step="1" placeholder="3">
+                                <small class="text-muted">Количество повторных попыток при ошибке LLM (timeout, сетевая ошибка)</small>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-3">
+                                <button type="button" class="btn-blue"
+                                        onclick="saveSection('agent', 'form-agent')">
+                                    <i class="fas fa-save me-1"></i> Сохранить
+                                </button>
+                                <span id="msg-agent" class="alert-sm"></span>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Сервер ─────────────────────────────────────────────── -->
+            <div class="tab-pane fade" id="tab-server">
+                <div class="page-card">
+                    <div class="page-card-header">
+                        <span class="page-card-title">Сервер — FastAPI / uvicorn</span>
+                    </div>
+                    <div class="page-card-body">
+                        <form id="form-server">
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-8">
+                                    <label class="form-label fw-semibold">Host</label>
+                                    <input class="form-control" type="text" name="host"
+                                           placeholder="127.0.0.1">
+                                    <small class="text-muted">
+                                        <code>127.0.0.1</code> — только локально &nbsp;|&nbsp;
+                                        <code>0.0.0.0</code> — все интерфейсы
+                                    </small>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Port</label>
+                                    <input class="form-control" type="number" name="port"
+                                           min="1024" max="65535" placeholder="8000">
+                                </div>
+                            </div>
+
+                            <div class="page-alert page-alert-warning mb-4">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Изменения host/port вступят в силу <strong>после перезапуска</strong> сервера.
+                                Перезапустите <code>py -3 main.py</code> вручную.
+                            </div>
+
+                            <div class="d-flex align-items-center gap-3">
+                                <button type="button" class="btn-blue"
+                                        onclick="saveSection('api', 'form-server')">
+                                    <i class="fas fa-save me-1"></i> Сохранить
+                                </button>
+                                <span id="msg-server" class="alert-sm"></span>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /tab-content -->
+    </div>
+</main>
+
+<!-- ═══════════════════════════ LOG PANEL ═════════════════════════════════ -->
+<div id="logContainer" style="display:none; flex-direction:column;">
+    <div class="log-panel-toolbar">
+        <span class="log-panel-title">
+            <i class="fas fa-terminal me-1"></i> Лог событий
+        </span>
+        <div class="d-flex align-items-center gap-3">
+            <span class="ws-indicator">
+                <span class="ws-dot" id="wsDot"></span>
+                <span id="wsLabel">подключение...</span>
+            </span>
+            <button id="clearLogBtn" class="btn-warning btn-sm">Очистить</button>
+            <button id="hideLogBtn" class="btn btn-light btn-sm py-0">Скрыть</button>
+        </div>
+    </div>
+    <div class="log-panel-filters">
+        <label><input type="checkbox" class="log-filter" value="DEBUG"    checked> DEBUG</label>
+        <label><input type="checkbox" class="log-filter" value="INFO"     checked> INFO</label>
+        <label><input type="checkbox" class="log-filter" value="SUCCESS"  checked> SUCCESS</label>
+        <label><input type="checkbox" class="log-filter" value="WARNING"  checked> WARNING</label>
+        <label><input type="checkbox" class="log-filter" value="ERROR"    checked> ERROR</label>
+        <label><input type="checkbox" class="log-filter" value="CRITICAL" checked> CRITICAL</label>
+        <label><input type="checkbox" class="log-filter" value="COMPLETE" checked> COMPLETE</label>
+    </div>
+    <div id="logResizer"></div>
+    <pre id="logBox"></pre>
+</div>
+
+<button id="showLogBtn" class="btn btn-primary btn-sm">
+    <i class="fas fa-terminal me-1"></i> Лог
+</button>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/scripts/log.js"></script>
+<script src="/static/scripts/settings.js"></script>
+</body>
+</html>

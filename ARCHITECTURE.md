@@ -1,160 +1,138 @@
-# Architecture Documentation
+# Artemis — Architecture
 
 ## Overview
 
-This project is an AI orchestration system that integrates LLM capabilities with structured event-driven architecture, context management, and tool execution. It provides a sandboxed environment for safe code generation and file operations.
+Artemis — LLM-агент для кодогенерации. Получает задачу через веб-интерфейс или CLI, строит план через LM Studio, выполняет шаги (READ / WRITE / VALIDATE) в изолированной sandbox, возвращает итог.
 
-## Core Components
+---
 
-### 1. Context Management (`core/context_budget.py`)
+## Process Flow
 
-The `ContextBudget` class manages token/byte limits to prevent context overflow:
-- Tracks used bytes against maximum allowed
-- Truncates content at line boundaries when exceeding limits
-- Returns truncated content with markers for debugging
+```
+POST /run (task, project_root)
+    └─ api/server.py → asyncio.run_in_executor
+           └─ agent/runner.py: run_agent(task, root, cfg, bus)
+
+Phase 0  [large projects > 50 files]
+    LLM: file_request_messages → JSON {type:"file_request", data:{files:[...]}}
+    → select relevant subset
+
+Phase 1  Plan
+    LLM: plan_messages → JSON {type:"plan", data:{steps:[{action,path,content?}]}}
+
+Phase 2  Execute
+    Orchestrator.run_plan(plan_raw)
+        for each step:
+            EXECUTE stage → read_file / write_file (sandboxed)
+            VALIDATION stage → compile_check (.py only)
+
+Phase 3  Final summary
+    LLM: final_messages → JSON {type:"final", data:{summary, files_written}}
+
+Phase 4  Session complete
+    Orchestrator.complete(final_raw)
+    MemoryManager.update(session.md)
+```
+
+---
+
+## Module Map
+
+| Модуль | Файл(ы) | Ответственность |
+|---|---|---|
+| Entry point | `main.py` | uvicorn.run |
+| API | `api/server.py` | FastAPI: /config /run /status /ws/logs |
+| Agent runner | `agent/runner.py` | Оркестрация фаз 0–4 |
+| Config | `config/manager.py` | Чтение/запись config.json; ConfigSnapshot (frozen dataclass) |
+| LLM client | `llm/client.py` | HTTP → LM Studio /v1/chat/completions |
+| Prompts | `llm/prompts.py` | System prompt builders; /nothink conditional |
+| Orchestrator | `orchestrator/orchestrator.py` | Машина состояний EXECUTING→COMPLETED/FAILED |
+| Tool registry | `tools/registry.py` | Dispatch инструментов с stage-based permissions |
+| Path sandbox | `core/path_sandbox.py` | Блокирует directory traversal |
+| Context budget | `core/context_budget.py` | Ограничение контекста по байтам |
+| EventBus | `events/bus.py` | post(event) + on_post callback → logger |
+| Logger | `logger/logger.py` | py_logger; WebLogHandler → push_log → /ws/logs |
+| Memory | `memory/manager.py` | Персистентное состояние сессии (session.md) |
+| Schema | `schema/` | JSON parse → validate → enforce_final |
+| Static | `static/` | Bootstrap 5 SPA: sidebar, config editor, log panel |
+
+---
+
+## Config Snapshot (immutable per run)
 
 ```python
-class ContextBudget:
-    - max_bytes: Maximum byte limit
-    - remaining: Available bytes
-    - consume(content, label): Consumes and truncates if needed
+@dataclass(frozen=True)
+class ConfigSnapshot:
+    base_url, model, temperature, max_tokens, timeout, enable_thinking  # LLM
+    context_max_bytes, max_file_bytes, max_context_bytes, large_project_threshold
+    llm_retries
+    api_host, api_port
 ```
 
-### 2. Path Sandboxing (`core/path_sandbox.py`)
+Агент получает снимок конфига в момент запуска и **не читает config.json** в процессе работы.
+Изменить конфиг во время работы агента нельзя (API возвращает 409).
 
-Security-first path validation that prevents directory traversal attacks:
-- Resolves all paths to absolute form
-- Validates against project root boundary
-- Raises `PathSandboxError` for escape attempts
+---
+
+## LLM Protocol
+
+Все три LLM-вызова возвращают **строгий JSON**:
+
+| Фаза | type | Ключевые поля |
+|---|---|---|
+| 0 | `file_request` | `data.files[]`, `data.reason` |
+| 1 | `plan` | `data.steps[]`, `data.affected_files[]` |
+| 3 | `final` | `data.summary`, `data.files_written[]` |
+
+Thinking toggle:
+- `enable_thinking: false` → `/nothink` в начале system-промпта, `enable_thinking: false` в payload
+- `enable_thinking: true` → директива убирается, `enable_thinking: true` в payload
+
+`_clean()` в `llm/client.py` всегда вырезает `<think>…</think>` блоки — корректно в обоих режимах.
+
+---
+
+## EventBus → Logger → WebSocket
+
+```
+EventBus.post(event)
+    └─ on_post callback → py_logger.info(f"[{event.kind}] {event.data}")
+           └─ WebLogHandler.emit(record)
+                  └─ push_log(line) → LOG_BUFFER + WS_CLIENTS
+                         └─ ws.send_text(line)  [/ws/logs subscribers]
+```
+
+Лог-панель фронтенда подключается к `/ws/logs` и получает все события в реальном времени.
+
+---
+
+## Path Sandbox
+
+Все операции с файлами проходят через `PathSandbox(project_root)`.
+`validate(path)` делает `resolved.relative_to(root)` — бросает `SandboxViolation` при directory traversal.
+
+`write_file` использует атомарную запись: temp-файл + `os.replace`.
+
+---
+
+## Tool Permissions by Stage
 
 ```python
-class PathSandbox:
-    - validate(path): Ensures path stays within project root
+STAGE_PERMISSIONS = {
+    "EXECUTION":  {"read_file", "write_file", "compile_check"},
+    "VALIDATION": {"compile_check"},
+}
 ```
 
-### 3. Event System (`events/`)
+---
 
-Event-driven communication pattern using a simple event bus:
+## Invariants (нельзя нарушать)
 
-#### Event Types
-| Type | Description |
-|------|-------------|
-| `REASONING_SUMMARY` | LLM reasoning output |
-| `TOOL_CALL` | Tool invocation request |
-| `TOOL_RESULT` | Tool execution result |
-| `CONTEXT_TRUNCATED` | Context was truncated |
-| `COMPILE_CHECK_DONE` | Code validation complete |
-| `EXEC_STEP_FAILED` | Execution error occurred |
-| `ERROR` | General error event |
-| `SESSION_END` | Session termination |
-
-#### Event Bus API
-```python
-class EventBus:
-    - post(event): Add event to queue
-    - all(): Get all events
-    - by_kind(kind): Filter by event type
-```
-
-### 4. LLM Integration (`llm/`)
-
-Direct HTTP client for LM Studio integration:
-- Configurable model selection
-- JSON-based message format
-- Error handling with `LLMError` exception
-- Thinking disabled to prevent infinite loops
-
-```python
-def chat(messages, model=DEFAULT_MODEL):
-    - Sends structured messages to LM Studio
-    - Returns cleaned response text
-```
-
-### 5. Schema Validation (`schema/`)
-
-Structured data validation pipeline:
-- `parser.py`: Parse and normalize input schemas
-- `validator.py`: Validate against defined rules
-- `final_enforcer.py`: Enforce final constraints before execution
-
-### 6. Tool System (`tools/`)
-
-Tool registry pattern for extensible functionality:
-- `registry.py`: Central tool registration
-- `read_file.py`, `write_file.py`: File operations with sandboxing
-- `compile_check.py`: Python code validation
-
-```python
-class ToolRegistry:
-    - register(name, func): Add new tools
-    - get(name): Retrieve registered tool
-```
-
-### 7. Memory Management (`memory/`)
-
-Session state persistence and retrieval:
-- Manages conversation history
-- Tracks context across turns
-- Supports memory limits and cleanup
-
-## Architecture Patterns
-
-### Event-Driven Design
-All components communicate through events, enabling:
-- Loose coupling between modules
-- Easy observability and debugging
-- Flexible extension points
-
-### Sandboxed Execution
-File operations are strictly validated against project root to prevent:
-- Directory traversal attacks
-- Unauthorized file access/modification
-- System-level path escapes
-
-### Context-Aware Processing
-Content is automatically truncated when exceeding limits, with clear markers indicating truncation occurred.
-
-## Data Flow
-
-```
-User Input → Schema Validation → Event Posting → Orchestrator → Tool Execution → Result → Memory Update
-```
-
-1. **Input**: User provides request/context
-2. **Validation**: Schema rules enforced via `schema/` module
-3. **Event**: Request posted to event bus as `REASONING_SUMMARY` or `TOOL_CALL`
-4. **Orchestration**: Main orchestrator processes events and coordinates tools
-5. **Execution**: Tools run with sandboxed file access
-6. **Output**: Results returned via `DispatchResult` objects
-7. **Memory**: Session state updated for future context
-
-## Security Considerations
-
-1. **Path Validation**: All file paths validated against project root
-2. **Context Limits**: Byte-based truncation prevents memory exhaustion
-3. **Error Handling**: Specific exceptions (`LLMError`, `PathSandboxError`) enable precise error handling
-4. **Thinking Disabled**: LLM extended thinking disabled to prevent infinite loops
-
-## File Structure Summary
-
-```
-├── core/           # Core utilities (budget, sandbox, dispatch)
-├── events/         # Event bus and event types
-├── llm/            # LLM client integration
-├── memory/         # Session state management
-├── orchestrator/   # Main orchestration logic
-├── schema/         # Schema validation pipeline
-├── tools/          # Tool registry and implementations
-└── utils/          # Utility functions
-```
-
-## Configuration
-
-### Environment Variables
-- `LM_STUDIO_BASE`: Base URL for LM Studio (default: http://localhost:1234/v1)
-- `DEFAULT_MODEL`: Default LLM model identifier
-
-### Runtime Parameters
-- Context budget in bytes
-- Timeout values for network requests
-- Temperature and max_tokens for LLM responses
+1. **Агент не пишет config.json.** ConfigSnapshot — read-only snapshot.
+2. **Все файловые операции через PathSandbox.** Прямых `open()` в tools нет.
+3. **write_file атомарен** — tmp + os.replace; частичных записей нет.
+4. **LLM-ответ всегда проходит parse → validate → enforce.** Обход невозможен.
+5. **EventBus.on_post не бросает исключений наружу** — обёрнут в try/except.
+6. **run_agent запускается через run_in_executor** — не блокирует event loop.
+7. **Один concurrent run** — защита через asyncio.Lock в api/server.py.
+8. **Промпты без `/nothink` только при enable_thinking=True** — не наоборот.

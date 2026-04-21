@@ -1,0 +1,23 @@
+{
+  "llm": {
+    "base_url": "http://localhost:1234/v1",
+    "model": "lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf",
+    "temperature": 0.1,
+    "max_tokens": 2048,
+    "timeout": 300,
+    "enable_thinking": false
+  },
+  "context": {
+    "max_bytes": 131072,
+    "max_file_bytes": 1500,
+    "max_context_bytes": 7000,
+    "large_project_threshold": 50
+  },
+  "agent": {
+    "llm_retries": 3
+  },
+  "api": {
+    "host": "127.0.0.1",
+    "port": 8000
+  }
+}

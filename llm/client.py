@@ -27,19 +27,21 @@ def chat(
     model: str = DEFAULT_MODEL,
     temperature: float = 0.1,
     timeout: int = 300,
+    max_tokens: int = 2048,
+    enable_thinking: bool = False,
+    base_url: str = LM_STUDIO_BASE,
 ) -> str:
     payload = json.dumps({
         "model": model,
         "messages": messages,
         "temperature": temperature,
-        "max_tokens": 2048,
+        "max_tokens": max_tokens,
         "stream": False,
-        # Qwen3: disable extended thinking to prevent infinite reasoning loops
-        "enable_thinking": False,
+        "enable_thinking": enable_thinking,
     }).encode("utf-8")
 
     req = urllib.request.Request(
-        f"{LM_STUDIO_BASE}/chat/completions",
+        f"{base_url}/chat/completions",
         data=payload,
         headers={"Content-Type": "application/json"},
         method="POST",
@@ -49,7 +51,7 @@ def chat(
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read())
     except urllib.error.URLError as e:
-        raise LLMError(f"LM Studio unreachable at {LM_STUDIO_BASE}: {e}") from e
+        raise LLMError(f"LM Studio unreachable at {base_url}: {e}") from e
     except Exception as e:
         raise LLMError(f"LLM request failed: {e}") from e
 

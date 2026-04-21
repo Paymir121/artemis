@@ -1,5 +1,14 @@
 import json
 
+_NOTHINK = "/nothink\n"
+
+
+def _apply_thinking(system: str, enable_thinking: bool) -> str:
+    if enable_thinking and system.startswith(_NOTHINK):
+        return system[len(_NOTHINK):]
+    return system
+
+
 FILE_REQUEST_SYSTEM = """\
 /nothink
 You are Artemis. Given only a project file tree and a task, select the files you need to read before writing a plan.
@@ -88,9 +97,9 @@ Rules:
 """
 
 
-def file_request_messages(task: str, project_root: str, tree: str) -> list[dict]:
+def file_request_messages(task: str, project_root: str, tree: str, enable_thinking: bool = False) -> list[dict]:
     return [
-        {"role": "system", "content": FILE_REQUEST_SYSTEM},
+        {"role": "system", "content": _apply_thinking(FILE_REQUEST_SYSTEM, enable_thinking)},
         {
             "role": "user",
             "content": (
@@ -102,20 +111,20 @@ def file_request_messages(task: str, project_root: str, tree: str) -> list[dict]
     ]
 
 
-def plan_messages(task: str, project_root: str, context: str = "") -> list[dict]:
+def plan_messages(task: str, project_root: str, context: str = "", enable_thinking: bool = False) -> list[dict]:
     user_content = f"Project root: {project_root}\n\n"
     if context:
         user_content += f"Project context:\n{context}\n\n"
     user_content += f"Task: {task}\n\nRespond with the JSON plan."
     return [
-        {"role": "system", "content": PLAN_SYSTEM},
+        {"role": "system", "content": _apply_thinking(PLAN_SYSTEM, enable_thinking)},
         {"role": "user", "content": user_content},
     ]
 
 
-def final_messages(task: str, files_written: list[str], events_log: str) -> list[dict]:
+def final_messages(task: str, files_written: list[str], events_log: str, enable_thinking: bool = False) -> list[dict]:
     return [
-        {"role": "system", "content": FINAL_SYSTEM},
+        {"role": "system", "content": _apply_thinking(FINAL_SYSTEM, enable_thinking)},
         {
             "role": "user",
             "content": (
