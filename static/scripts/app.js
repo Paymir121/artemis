@@ -78,35 +78,25 @@ function escHtml(t) {
     return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
 
-// ── Models combobox ───────────────────────────────────────────────────────
-async function loadModels() {
-    const sel = $("modelSelect");
-    if (!sel) return;
+// ── Directory picker ──────────────────────────────────────────────────────
+function browseDir() {
+    const picker = $("dirPicker");
+    if (picker) picker.click();
+}
 
-    sel.innerHTML = '<option value="">— загрузка... —</option>';
-    sel.disabled = true;
-
-    try {
-        const r = await fetch("/api/models");
-        const d = await r.json();
-        const models  = d.models  || [];
-        const current = d.default || "";
-
-        sel.innerHTML = '<option value="">— по умолчанию (из настроек) —</option>';
-        models.forEach(m => {
-            const opt = document.createElement("option");
-            opt.value = m;
-            opt.textContent = m;
-            if (m === current) opt.selected = true;
-            sel.appendChild(opt);
-        });
-        if (!models.length) {
-            sel.innerHTML = '<option value="">— LM Studio недоступен —</option>';
-        }
-    } catch (_) {
-        sel.innerHTML = '<option value="">— ошибка загрузки —</option>';
-    } finally {
-        sel.disabled = false;
+function onDirPicked(input) {
+    if (!input.files || !input.files.length) return;
+    // Extract directory path from the first file's path
+    const firstFile = input.files[0];
+    // webkitRelativePath gives "dirname/file.txt" — extract root folder name
+    const rel = firstFile.webkitRelativePath || "";
+    const topDir = rel.split("/")[0];
+    // Try to reconstruct absolute path: browsers don't expose it, but name gives the folder name
+    // Best we can do is fill with the folder name and let user correct if needed
+    const rootInput = $("rootInput");
+    if (rootInput && topDir) {
+        // Use the folder name as a hint (user may need to type full path manually on Windows)
+        rootInput.value = topDir;
     }
 }
 
@@ -118,8 +108,8 @@ async function runAgent() {
     const body = { task };
     const root = ($("rootInput")?.value || "").trim();
     if (root) body.project_root = root;
-    const model = ($("modelSelect")?.value || "").trim();
-    if (model) body.model = model;
+    const routing = ($("routingMode")?.value || "").trim();
+    if (routing) body.routing_mode = routing;
 
     try {
         const r = await fetch("/run", {
@@ -141,45 +131,20 @@ async function runAgent() {
     }
 }
 
-// ── Config ────────────────────────────────────────────────────────────────
+// ── Config (load work_dir + routing mode defaults) ────────────────────────
 async function loadConfig() {
     try {
         const r = await fetch("/config");
         const d = await r.json();
-        const area = $("configArea");
-        if (area) area.value = JSON.stringify(d, null, 2);
         const rootInput = $("rootInput");
         if (rootInput && !rootInput.value && d.work_dir) {
-            rootInput.placeholder = `По умолчанию: ${d.work_dir}`;
+            rootInput.value = d.work_dir;
         }
-        showMsg("cfgMsg", "", "");
-    } catch (e) {
-        showMsg("cfgMsg", "danger", "Не удалось загрузить конфиг");
-    }
-}
-
-async function saveConfig() {
-    const area = $("configArea");
-    if (!area) return;
-    let data;
-    try { data = JSON.parse(area.value); }
-    catch (e) { showMsg("cfgMsg", "danger", "Невалидный JSON"); return; }
-
-    try {
-        const r = await fetch("/config", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data),
-        });
-        const d = await r.json();
-        if (r.ok) {
-            showMsg("cfgMsg", "success", "Сохранено");
-        } else {
-            showMsg("cfgMsg", "danger", d.detail || `Ошибка ${r.status}`);
+        const routingMode = $("routingMode");
+        if (routingMode && !routingMode.value && d.routing?.mode) {
+            routingMode.value = d.routing.mode;
         }
-    } catch (e) {
-        showMsg("cfgMsg", "danger", "Ошибка запроса: " + e.message);
-    }
+    } catch (_) {}
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────
@@ -194,5 +159,4 @@ function showMsg(elId, type, text) {
 (async () => {
     await loadConfig();
     await pollStatus();
-    await loadModels();
 })();

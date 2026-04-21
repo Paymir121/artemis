@@ -70,7 +70,7 @@
         <div class="row g-4">
 
             <!-- ── Run panel ─────────────────────────────────────────── -->
-            <div class="col-12 col-xl-6" id="run-section">
+            <div class="col-12" id="run-section">
                 <div class="page-card">
                     <div class="page-card-header">
                         <span class="page-card-title">
@@ -79,34 +79,42 @@
                     </div>
                     <div class="page-card-body">
 
-                        <div class="form-group">
-                            <label for="taskInput">Задача</label>
-                            <textarea id="taskInput" class="form-control" rows="5"
-                                      placeholder="Напишите что должен сделать агент..."></textarea>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="rootInput">
-                                Корень проекта
-                                <span class="text-muted fw-normal">(необязательно)</span>
-                            </label>
-                            <input type="text" id="rootInput" class="form-control"
-                                   placeholder="По умолчанию: из настроек (work_dir)">
-                        </div>
-
-                        <div class="form-group">
-                            <label for="modelSelect">Модель LLM</label>
-                            <div class="d-flex gap-2">
-                                <select id="modelSelect" class="form-select"
-                                        style="font-family:Consolas,monospace;font-size:13px">
-                                    <option value="">— загрузка... —</option>
-                                </select>
-                                <button type="button" class="btn-secondary px-3"
-                                        onclick="loadModels()" title="Обновить список моделей">
-                                    <i class="fas fa-sync-alt"></i>
-                                </button>
+                        <div class="row g-3">
+                            <div class="col-12 col-lg-8">
+                                <div class="form-group">
+                                    <label for="taskInput">Задача</label>
+                                    <textarea id="taskInput" class="form-control" rows="5"
+                                              placeholder="Напишите что должен сделать агент..."></textarea>
+                                </div>
                             </div>
-                            <small class="text-muted">Оставьте «по умолчанию» чтобы использовать модель из настроек</small>
+                            <div class="col-12 col-lg-4">
+
+                                <div class="form-group">
+                                    <label for="rootInput">Корень проекта</label>
+                                    <div class="d-flex gap-2">
+                                        <input type="text" id="rootInput" class="form-control"
+                                               placeholder="Не задан">
+                                        <button type="button" class="btn-secondary px-3"
+                                                onclick="browseDir()" title="Выбрать папку">
+                                            <i class="fas fa-folder-open"></i>
+                                        </button>
+                                    </div>
+                                    <input type="file" id="dirPicker" webkitdirectory
+                                           style="display:none" onchange="onDirPicked(this)">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="routingMode">Режим маршрутизации</label>
+                                    <select id="routingMode" class="form-select">
+                                        <option value="">— из настроек —</option>
+                                        <option value="easy">Easy (лёгкая модель)</option>
+                                        <option value="medium">Medium (средняя)</option>
+                                        <option value="hard">Hard (мощная)</option>
+                                        <option value="auto">Auto (определить автоматически)</option>
+                                    </select>
+                                </div>
+
+                            </div>
                         </div>
 
                         <div class="d-flex align-items-center gap-2 mt-3">
@@ -116,40 +124,6 @@
                         </div>
 
                         <div id="runMsg" class="alert-sm mt-2"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ── Config panel ──────────────────────────────────────── -->
-            <div class="col-12 col-xl-6" id="config-section">
-                <div class="page-card">
-                    <div class="page-card-header">
-                        <span class="page-card-title">
-                            <i class="fas fa-sliders-h me-2 text-primary"></i>Настройки (config.json)
-                        </span>
-                        <div class="d-flex gap-2">
-                            <button class="btn-secondary" onclick="loadConfig()" title="Обновить">
-                                <i class="fas fa-sync-alt"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="page-card-body">
-                        <div class="form-group">
-                            <label for="configArea">JSON — редактируйте и сохраняйте</label>
-                            <textarea id="configArea" class="form-control" rows="16"
-                                      spellcheck="false"></textarea>
-                        </div>
-
-                        <div class="d-flex gap-2 mt-2">
-                            <button class="btn-blue" onclick="saveConfig()">
-                                <i class="fas fa-save me-1"></i> Сохранить
-                            </button>
-                            <button class="btn-secondary" onclick="loadConfig()">
-                                Сбросить
-                            </button>
-                        </div>
-
-                        <div id="cfgMsg" class="alert-sm mt-2"></div>
                     </div>
                 </div>
             </div>

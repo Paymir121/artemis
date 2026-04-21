@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from agent.runner import run_agent
 from config.manager import ConfigManager
 from events.bus import EventBus
-from events.event_types import STEP_START, STEP_DONE
+from events.event_types import STEP_START, STEP_DONE, TOOL_RESULT, TOOL_CALL
 from llm.client import list_models, get_model_context_window
 from logger.logger import py_logger, WS_CLIENTS, LOG_BUFFER
 
@@ -154,6 +154,11 @@ async def post_run(body: dict):
     if model_override:
         cfg = dataclasses.replace(cfg, model=model_override)
 
+    # Allow per-run routing mode override from UI
+    routing_override = (body.get("routing_mode") or "").strip()
+    if routing_override:
+        cfg = dataclasses.replace(cfg, routing_mode=routing_override)
+
     loop = asyncio.get_event_loop()
 
     _run_state.update({
@@ -171,8 +176,18 @@ async def post_run(body: dict):
         f"model={cfg.model}  thinking={'on' if cfg.enable_thinking else 'off'}"
     )
 
+    _LOG_TRUNCATE_KINDS = {TOOL_RESULT, TOOL_CALL}
+    _LOG_MAX_CONTENT    = 200
+
     def _on_event(event) -> None:
-        py_logger.info(f"[{event.kind}] {event.data}")
+        if event.kind in _LOG_TRUNCATE_KINDS:
+            data = dict(event.data)
+            content = str(data.get("content", ""))
+            if len(content) > _LOG_MAX_CONTENT:
+                data["content"] = content[:_LOG_MAX_CONTENT] + f"… [{len(content) - _LOG_MAX_CONTENT} chars]"
+            py_logger.info(f"[{event.kind}] {data}")
+        else:
+            py_logger.info(f"[{event.kind}] {event.data}")
         if event.kind == STEP_START:
             d = event.data
             _run_state["steps"].append({
