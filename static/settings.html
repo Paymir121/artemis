@@ -89,6 +89,24 @@
                     <i class="fas fa-server me-1"></i> Сервер
                 </button>
             </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" data-bs-toggle="tab"
+                        data-bs-target="#tab-prompts" type="button">
+                    <i class="fas fa-comment-dots me-1"></i> Промпты
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" data-bs-toggle="tab"
+                        data-bs-target="#tab-routing" type="button">
+                    <i class="fas fa-route me-1"></i> Маршрутизация
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" data-bs-toggle="tab"
+                        data-bs-target="#tab-mcp" type="button">
+                    <i class="fas fa-plug me-1"></i> MCP
+                </button>
+            </li>
         </ul>
 
         <div class="tab-content">
@@ -198,11 +216,45 @@
                                 </div>
                             </div>
 
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Large project threshold</label>
+                                    <input class="form-control" type="number" name="large_project_threshold"
+                                           min="5" step="5" placeholder="50">
+                                    <small class="text-muted">Phase 0 (выбор файлов) если файлов больше этого числа</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Mega project threshold</label>
+                                    <input class="form-control" type="number" name="mega_project_threshold"
+                                           min="50" step="50" placeholder="200">
+                                    <small class="text-muted">Двухуровневый Phase 0 (по директориям) если файлов больше</small>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Strip comments</label>
+                                    <select class="form-select" name="strip_comments">
+                                        <option value="true">Включено — убирать закоммент. легаси-код</option>
+                                        <option value="false">Выключено — передавать файлы как есть</option>
+                                    </select>
+                                    <small class="text-muted">Очищать закомментированные блоки кода перед отправкой в LLM</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Use symbol index</label>
+                                    <select class="form-select" name="use_symbol_index">
+                                        <option value="true">Включено — символьный индекс для больших файлов</option>
+                                        <option value="false">Выключено — полное содержимое файлов</option>
+                                    </select>
+                                    <small class="text-muted">Вместо большого файла передавать только сигнатуры классов/функций</small>
+                                </div>
+                            </div>
+
                             <div class="mb-4">
-                                <label class="form-label fw-semibold">Large project threshold</label>
-                                <input class="form-control" type="number" name="large_project_threshold"
-                                       min="5" step="5" placeholder="50">
-                                <small class="text-muted">Количество файлов, выше которого включается фаза выбора файлов (Phase 0)</small>
+                                <label class="form-label fw-semibold">Events compress threshold (символов)</label>
+                                <input class="form-control" type="number" name="events_compress_threshold"
+                                       min="1000" step="1000" placeholder="8000">
+                                <small class="text-muted">Если лог событий длиннее этого значения — сжать его перед Phase 3 (финал)</small>
                             </div>
 
                             <div class="d-flex align-items-center gap-3">
@@ -285,6 +337,134 @@
                                 <span id="msg-server" class="alert-sm"></span>
                             </div>
                         </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Промпты ───────────────────────────────────────────── -->
+            <div class="tab-pane fade" id="tab-prompts">
+                <div class="page-card">
+                    <div class="page-card-header">
+                        <span class="page-card-title">Системные промпты — инструкции агенту</span>
+                    </div>
+                    <div class="page-card-body">
+                        <form id="form-prompts">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Статус</label>
+                                <select class="form-select" name="enabled">
+                                    <option value="true">Включено</option>
+                                    <option value="false">Выключено</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Активный пресет</label>
+                                <select class="form-select" name="active_preset" id="presetSelect"
+                                        onchange="onPresetChange()">
+                                    <option value="default">default — пустой (без доп. инструкций)</option>
+                                    <option value="python_complex">python_complex — сложный Python проект</option>
+                                    <option value="custom">custom — пользовательский</option>
+                                </select>
+                            </div>
+                            <div class="mb-4" id="customPromptGroup">
+                                <label class="form-label fw-semibold">Пользовательский промпт</label>
+                                <textarea class="form-control" name="custom_prompt" rows="6"
+                                          spellcheck="false" id="customPromptText"
+                                          placeholder="Введите инструкции для агента..."></textarea>
+                                <small class="text-muted">Этот текст добавляется перед системным промптом при планировании</small>
+                            </div>
+                            <div class="d-flex align-items-center gap-3">
+                                <button type="button" class="btn-blue"
+                                        onclick="savePrompts()">
+                                    <i class="fas fa-save me-1"></i> Сохранить
+                                </button>
+                                <span id="msg-prompts" class="alert-sm"></span>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Маршрутизация ──────────────────────────────────────── -->
+            <div class="tab-pane fade" id="tab-routing">
+                <div class="page-card">
+                    <div class="page-card-header">
+                        <span class="page-card-title">Маршрутизация — выбор модели по сложности задачи</span>
+                    </div>
+                    <div class="page-card-body">
+                        <form id="form-routing">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Режим</label>
+                                <select class="form-select" name="mode" id="routingMode"
+                                        onchange="onRoutingModeChange()">
+                                    <option value="manual">Manual — использовать модель из LLM настроек</option>
+                                    <option value="easy">Лёгкий — всегда использовать лёгкую модель</option>
+                                    <option value="medium">Средний — всегда использовать среднюю модель</option>
+                                    <option value="hard">Сложный — всегда использовать тяжёлую модель</option>
+                                    <option value="auto">Авто — модель выбирает классификатор</option>
+                                </select>
+                            </div>
+                            <div class="page-card mb-3" style="background:var(--surface-2)">
+                                <div class="page-card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Модель: Лёгкий</label>
+                                        <input class="form-control" type="text" name="model_easy"
+                                               placeholder="(пусто = использовать llm.model)">
+                                        <small class="text-muted">Быстрая модель — простые задачи: rename, fix typo, add comment</small>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Модель: Средний</label>
+                                        <input class="form-control" type="text" name="model_medium"
+                                               placeholder="(пусто = использовать llm.model)">
+                                        <small class="text-muted">Основная модель — рефакторинг, добавление фичи</small>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Модель: Сложный</label>
+                                        <input class="form-control" type="text" name="model_hard"
+                                               placeholder="(пусто = использовать llm.model)">
+                                        <small class="text-muted">Тяжёлая модель — архитектурные изменения, новые подсистемы</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-4" id="classifierGroup">
+                                <label class="form-label fw-semibold">Модель-классификатор (режим Авто)</label>
+                                <input class="form-control" type="text" name="classifier_model"
+                                       placeholder="(пусто = использовать лёгкую модель)">
+                                <small class="text-muted">Эта лёгкая модель классифицирует задачу как easy/medium/hard и выбирает основную модель</small>
+                            </div>
+                            <div class="d-flex align-items-center gap-3">
+                                <button type="button" class="btn-blue"
+                                        onclick="saveSection('routing', 'form-routing', routingFormData)">
+                                    <i class="fas fa-save me-1"></i> Сохранить
+                                </button>
+                                <span id="msg-routing" class="alert-sm"></span>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── MCP ───────────────────────────────────────────────── -->
+            <div class="tab-pane fade" id="tab-mcp">
+                <div class="page-card">
+                    <div class="page-card-header">
+                        <span class="page-card-title">MCP серверы — внешние инструменты для агента</span>
+                        <button class="btn-secondary" onclick="addMcpServer()">
+                            <i class="fas fa-plus me-1"></i> Добавить
+                        </button>
+                    </div>
+                    <div class="page-card-body">
+                        <div id="mcpServersList"></div>
+                        <div class="page-alert page-alert-info mb-3">
+                            <i class="fas fa-info-circle me-2"></i>
+                            MCP-серверы запускаются как подпроцессы (STDIO transport). Агент может вызывать их инструменты через шаг
+                            <code>{"action": "MCP", "server": "name", "tool": "tool_name", "args": {}}</code> в плане.
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <button type="button" class="btn-blue" onclick="saveMcp()">
+                                <i class="fas fa-save me-1"></i> Сохранить
+                            </button>
+                            <span id="msg-mcp" class="alert-sm"></span>
+                        </div>
                     </div>
                 </div>
             </div>

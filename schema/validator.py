@@ -1,6 +1,6 @@
 from schema.parser import ParseError
 
-ALLOWED_ACTIONS = {"READ", "WRITE", "VALIDATE"}
+ALLOWED_ACTIONS = {"READ", "WRITE", "VALIDATE", "MCP"}
 
 
 class ValidationError(Exception):
@@ -40,7 +40,15 @@ def _validate_plan(obj: dict) -> None:
             raise ValidationError(
                 f"steps[{i}].action '{action}' not in {ALLOWED_ACTIONS}"
             )
-        _require_nonempty_string(step, "path", context=f"steps[{i}]")
+        if action == "MCP":
+            _require_nonempty_string(step, "server", context=f"steps[{i}]")
+            _require_nonempty_string(step, "tool",   context=f"steps[{i}]")
+            if "args" in step and not isinstance(step["args"], dict):
+                raise ValidationError(f"steps[{i}].args must be an object")
+            if "path" not in step:
+                step["path"] = step.get("tool", "mcp")
+        else:
+            _require_nonempty_string(step, "path", context=f"steps[{i}]")
         if action == "WRITE":
             has_write = True
             if "content" not in step:

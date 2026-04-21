@@ -97,6 +97,24 @@ Rules:
 """
 
 
+COMPRESS_SYSTEM = """\
+/nothink
+You are a concise summarizer. Summarize the following agent execution log.
+Keep: all errors, all files written, all failed steps, final outcome.
+Drop: verbose tool results, repetitive read operations.
+Output plain text, no JSON. Max 400 words.
+"""
+
+CLASSIFY_SYSTEM = """\
+/nothink
+Classify the complexity of the following coding task.
+Respond with ONLY one word: easy, medium, or hard.
+- easy: small fix, rename, add one function, update config
+- medium: refactor a module, add a feature to existing code
+- hard: architectural change, new subsystem, multi-file redesign
+"""
+
+
 def file_request_messages(task: str, project_root: str, tree: str, enable_thinking: bool = False) -> list[dict]:
     return [
         {"role": "system", "content": _apply_thinking(FILE_REQUEST_SYSTEM, enable_thinking)},
@@ -111,13 +129,22 @@ def file_request_messages(task: str, project_root: str, tree: str, enable_thinki
     ]
 
 
-def plan_messages(task: str, project_root: str, context: str = "", enable_thinking: bool = False) -> list[dict]:
+def plan_messages(
+    task: str,
+    project_root: str,
+    context: str = "",
+    enable_thinking: bool = False,
+    system_prefix: str = "",
+) -> list[dict]:
+    system = _apply_thinking(PLAN_SYSTEM, enable_thinking)
+    if system_prefix:
+        system = f"{system_prefix}\n\n{system}"
     user_content = f"Project root: {project_root}\n\n"
     if context:
         user_content += f"Project context:\n{context}\n\n"
     user_content += f"Task: {task}\n\nRespond with the JSON plan."
     return [
-        {"role": "system", "content": _apply_thinking(PLAN_SYSTEM, enable_thinking)},
+        {"role": "system", "content": system},
         {"role": "user", "content": user_content},
     ]
 
@@ -134,4 +161,18 @@ def final_messages(task: str, files_written: list[str], events_log: str, enable_
                 "Respond with the JSON final response."
             ),
         },
+    ]
+
+
+def compress_messages(events_log: str) -> list[dict]:
+    return [
+        {"role": "system", "content": COMPRESS_SYSTEM},
+        {"role": "user", "content": f"Execution log to summarize:\n\n{events_log}"},
+    ]
+
+
+def classify_messages(task: str) -> list[dict]:
+    return [
+        {"role": "system", "content": CLASSIFY_SYSTEM},
+        {"role": "user", "content": f"Task: {task}"},
     ]

@@ -9,6 +9,7 @@ from events.event_types import (
     REASONING_SUMMARY, TOOL_CALL, TOOL_RESULT,
     CONTEXT_TRUNCATED, COMPILE_CHECK_DONE,
     EXEC_STEP_FAILED, ERROR, SESSION_END,
+    STEP_START, STEP_DONE,
 )
 from memory.manager import MemoryManager, MemoryWriteDenied
 from schema.parser import parse_response, ParseError
@@ -42,6 +43,7 @@ class Orchestrator:
         self._state    = self.EXECUTING
         self._written: list[str] = []
         self._pending_memory: dict = {}
+        self._step_index = 0
         # event cardinality guards
         self._reasoning_plan_emitted     = False
         self._reasoning_final_emitted    = False
@@ -105,14 +107,25 @@ class Orchestrator:
     def _execute_step(self, step: dict) -> bool:
         action = step["action"]
         path   = step["path"]
+        idx    = self._step_index
+        self._step_index += 1
+
+        self._bus.post(Event(kind=STEP_START, data={"index": idx, "action": action, "path": path}))
 
         if action == "READ":
-            return self._step_read(path)
-        if action == "WRITE":
-            return self._step_write(path, step.get("content", ""))
-        if action == "VALIDATE":
-            return self._step_validate(path)
-        return True  # unreachable — validator enforces allowed actions
+            ok = self._step_read(path)
+        elif action == "WRITE":
+            ok = self._step_write(path, step.get("content", ""))
+        elif action == "VALIDATE":
+            ok = self._step_validate(path)
+        elif action == "MCP":
+            ok = self._step_mcp(step)
+        else:
+            ok = True  # unreachable — validator enforces allowed actions
+
+        status = "ok" if ok else "failed"
+        self._bus.post(Event(kind=STEP_DONE, data={"index": idx, "action": action, "path": path, "status": status}))
+        return ok
 
     def _step_read(self, path: str) -> bool:
         self._bus.post(Event(kind=TOOL_CALL, data={"tool": "read_file", "path": path}))
@@ -139,6 +152,25 @@ class Orchestrator:
             self._state = self.FAILED
             return False
         self._track_written(path)
+        return True
+
+    def _step_mcp(self, step: dict) -> bool:
+        server = step.get("server", "")
+        tool   = step.get("tool", "")
+        args   = step.get("args", {})
+        self._bus.post(Event(kind=TOOL_CALL, data={"tool": "use_mcp_tool", "server": server, "path": tool}))
+        result = self._registry.dispatch(
+            "use_mcp_tool",
+            {"server": server, "tool": tool, "args": args},
+            self._sandbox,
+            "EXECUTION",
+            self._budget,
+        )
+        self._bus.post(Event(kind=TOOL_RESULT, data={"content": result.content}))
+        if not result.ok:
+            self._bus.post(Event(kind=EXEC_STEP_FAILED, data={"action": "MCP", "path": tool, "reason": result.content}))
+            self._state = self.FAILED
+            return False
         return True
 
     def _step_validate(self, path: str) -> bool:

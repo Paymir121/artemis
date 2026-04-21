@@ -91,7 +91,7 @@
                                 <span class="text-muted fw-normal">(необязательно)</span>
                             </label>
                             <input type="text" id="rootInput" class="form-control"
-                                   placeholder="По умолчанию: директория Artemis">
+                                   placeholder="По умолчанию: из настроек (work_dir)">
                         </div>
 
                         <div class="form-group">
@@ -155,6 +155,34 @@
             </div>
 
         </div><!-- /row -->
+
+        <!-- ── Steps card ──────────────────────────────────────────── -->
+        <div class="row g-4 mt-0" id="stepsSection" style="display:none!important">
+            <div class="col-12">
+                <div class="page-card">
+                    <div class="page-card-header">
+                        <span class="page-card-title">
+                            <i class="fas fa-list-check me-2 text-primary"></i>Шаги выполнения
+                        </span>
+                        <span id="stepsSummary" class="text-muted" style="font-size:13px"></span>
+                    </div>
+                    <div class="page-card-body p-0">
+                        <table class="table table-sm mb-0" id="stepsTable">
+                            <thead>
+                                <tr>
+                                    <th style="width:42px">#</th>
+                                    <th style="width:90px">Действие</th>
+                                    <th>Путь</th>
+                                    <th style="width:90px">Статус</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stepsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
 </main>
 

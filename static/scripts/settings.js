@@ -53,18 +53,192 @@ async function loadAllForms() {
         fillForm("form-context", cfg.context || {});
         fillForm("form-agent",   cfg.agent   || {});
         fillForm("form-server",  cfg.api     || {});
+        loadPromptsForm(cfg.prompts || {});
+        loadRoutingForm(cfg.routing || {});
+        loadMcpForm(cfg.mcp || {});
     } catch (e) {
         console.error("loadAllForms:", e);
     }
 }
 
+// ── Prompts ───────────────────────────────────────────────────────────────
+let _promptsPresets = {};
+
+function loadPromptsForm(prompts) {
+    _promptsPresets = prompts.presets || {};
+    const sel = $("presetSelect");
+    if (sel) sel.value = String(prompts.active_preset || "default");
+    const enabledSel = document.querySelector("[name='enabled']");
+    if (enabledSel) enabledSel.value = String(prompts.enabled !== false);
+    onPresetChange();
+}
+
+function onPresetChange() {
+    const sel = $("presetSelect");
+    const group = $("customPromptGroup");
+    const area  = $("customPromptText");
+    if (!sel) return;
+    const preset = sel.value;
+    if (preset === "custom") {
+        if (group) group.style.display = "";
+        if (area && !area.value) area.value = _promptsPresets["custom"] || "";
+    } else {
+        if (group) group.style.display = "none";
+    }
+}
+
+async function savePrompts() {
+    const sel = $("presetSelect");
+    const enabled = document.querySelector("[name='enabled']");
+    const area    = $("customPromptText");
+    const preset  = sel ? sel.value : "default";
+
+    const presets = { ..._promptsPresets };
+    if (preset === "custom" && area) {
+        presets["custom"] = area.value;
+    }
+
+    const data = {
+        enabled:       enabled ? enabled.value !== "false" : true,
+        active_preset: preset,
+        presets,
+    };
+
+    showMsg("prompts", "muted", "Сохранение...");
+    try {
+        const r = await fetch("/save_settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ section: "prompts", data }),
+        });
+        const d = await r.json();
+        if (r.ok) showMsg("prompts", "success", d.message || "Сохранено");
+        else      showMsg("prompts", "danger",  d.detail  || `Ошибка ${r.status}`);
+    } catch (e) {
+        showMsg("prompts", "danger", "Ошибка: " + e.message);
+    }
+}
+
+// ── Routing ───────────────────────────────────────────────────────────────
+function loadRoutingForm(routing) {
+    const mode = $("routingMode");
+    if (mode) mode.value = routing.mode || "manual";
+    const models = routing.models || {};
+    const form = $("form-routing");
+    if (!form) return;
+    form.querySelector("[name='model_easy']")  .value = models.easy   || "";
+    form.querySelector("[name='model_medium']").value = models.medium || "";
+    form.querySelector("[name='model_hard']")  .value = models.hard   || "";
+    form.querySelector("[name='classifier_model']").value = routing.classifier_model || "";
+    onRoutingModeChange();
+}
+
+function onRoutingModeChange() {
+    const mode  = $("routingMode");
+    const group = $("classifierGroup");
+    if (!mode || !group) return;
+    group.style.display = mode.value === "auto" ? "" : "none";
+}
+
+function routingFormData() {
+    const form = $("form-routing");
+    if (!form) return {};
+    return {
+        mode: $("routingMode")?.value || "manual",
+        models: {
+            easy:   form.querySelector("[name='model_easy']")  ?.value || "",
+            medium: form.querySelector("[name='model_medium']")?.value || "",
+            hard:   form.querySelector("[name='model_hard']")  ?.value || "",
+        },
+        classifier_model: form.querySelector("[name='classifier_model']")?.value || "",
+    };
+}
+
+// ── MCP Servers ───────────────────────────────────────────────────────────
+let _mcpServers = [];
+
+function loadMcpForm(mcp) {
+    _mcpServers = (mcp.servers || []).map(s => ({ ...s }));
+    renderMcpServers();
+}
+
+function renderMcpServers() {
+    const container = $("mcpServersList");
+    if (!container) return;
+    if (!_mcpServers.length) {
+        container.innerHTML = '<p class="text-muted">Серверы не настроены. Нажмите «Добавить».</p>';
+        return;
+    }
+    container.innerHTML = _mcpServers.map((s, i) => `
+        <div class="page-card mb-3" style="background:var(--surface-2)">
+            <div class="page-card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <strong>Сервер #${i + 1}</strong>
+                    <div class="d-flex gap-2">
+                        <label class="form-check-label me-2">
+                            <input type="checkbox" class="form-check-input me-1"
+                                   ${s.enabled !== false ? "checked" : ""}
+                                   onchange="_mcpServers[${i}].enabled = this.checked">
+                            Включён
+                        </label>
+                        <button class="btn btn-outline-danger btn-sm" onclick="removeMcpServer(${i})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Имя</label>
+                    <input class="form-control form-control-sm" type="text" value="${escHtml(s.name || '')}"
+                           oninput="_mcpServers[${i}].name = this.value">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Команда (массив, напр. ["npx", "-y", "@mcp/server"])</label>
+                    <input class="form-control form-control-sm" type="text"
+                           value="${escHtml(JSON.stringify(s.command || []))}"
+                           oninput="try { _mcpServers[${i}].command = JSON.parse(this.value) } catch(_) {}">
+                </div>
+            </div>
+        </div>
+    `).join("");
+}
+
+function addMcpServer() {
+    _mcpServers.push({ name: "", command: [], env: {}, enabled: true });
+    renderMcpServers();
+}
+
+function removeMcpServer(i) {
+    _mcpServers.splice(i, 1);
+    renderMcpServers();
+}
+
+async function saveMcp() {
+    showMsg("mcp", "muted", "Сохранение...");
+    try {
+        const r = await fetch("/save_settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ section: "mcp", data: { servers: _mcpServers } }),
+        });
+        const d = await r.json();
+        if (r.ok) showMsg("mcp", "success", d.message || "Сохранено");
+        else      showMsg("mcp", "danger",  d.detail  || `Ошибка ${r.status}`);
+    } catch (e) {
+        showMsg("mcp", "danger", "Ошибка: " + e.message);
+    }
+}
+
+function escHtml(t) {
+    return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
 // ── Save a section ────────────────────────────────────────────────────────
-async function saveSection(section, formId) {
+async function saveSection(section, formId, dataFn) {
     // Map form id "form-server" → api section "api"
     const sectionMap = { "form-server": "api" };
     const apiSection = sectionMap[formId] || section;
 
-    const data = getFormData(formId);
+    const data = dataFn ? dataFn() : getFormData(formId);
     showMsg(section, "muted", "Сохранение...");
 
     try {

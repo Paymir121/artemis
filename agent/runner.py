@@ -3,14 +3,20 @@ Agent runner — all agent execution logic.
 Imported by the API server; no CLI prompts here.
 """
 
+import fnmatch
 from pathlib import Path
 
+from agent.code_stripper import strip_for_context
+from agent.symbol_index import build_symbol_index_for_file
 from config.manager import ConfigSnapshot
 from core.context_budget import ContextBudget
 from core.path_sandbox import PathSandbox
 from events.bus import EventBus
 from llm.client import chat, LLMError
-from llm.prompts import plan_messages, final_messages, file_request_messages
+from llm.prompts import (
+    plan_messages, final_messages, file_request_messages,
+    compress_messages, classify_messages,
+)
 from logger.logger import py_logger
 from memory.manager import MemoryManager
 from orchestrator.orchestrator import Orchestrator
@@ -21,15 +27,20 @@ from tools.registry import ToolRegistry
 WRITABLE_MEMORY = ["session.md", "state.json"]
 
 _SKIP_DIRS = {".venv", "__pycache__", ".git", "output", ".artemis_memory", ".idea"}
+_ARTEMISIGNORE = ".artemisignore"
 
 
 def run_agent(task: str, root: Path, cfg: ConfigSnapshot, bus: EventBus) -> bool:
     """Execute the full agent pipeline (phases 0–4). Returns True on success."""
-    memory_dir = root / ".artemis_memory"
-    sandbox    = PathSandbox(root)
-    budget     = ContextBudget(cfg.context_max_bytes)
-    registry   = ToolRegistry()
-    memory     = MemoryManager(memory_dir=memory_dir, writable_files=WRITABLE_MEMORY)
+    import dataclasses as _dc
+    cfg = _dc.replace(cfg, model=_resolve_model(task, cfg))
+
+    memory_dir   = root / ".artemis_memory"
+    sandbox      = PathSandbox(root)
+    budget       = ContextBudget(cfg.context_max_bytes)
+    mcp_servers  = list(cfg.mcp_servers)
+    registry     = ToolRegistry(mcp_servers=mcp_servers)
+    memory       = MemoryManager(memory_dir=memory_dir, writable_files=WRITABLE_MEMORY)
 
     orch = Orchestrator(
         registry=registry,
@@ -41,10 +52,16 @@ def run_agent(task: str, root: Path, cfg: ConfigSnapshot, bus: EventBus) -> bool
     )
 
     # ── Phase 0: file selection (large projects) ───────────────────────────
-    all_files = _collect_files(root)
+    ignore_patterns = _load_ignore_patterns(root, cfg.ignored_patterns)
+    all_files = _collect_files(root, ignore_patterns)
     py_logger.info(f"Project has {len(all_files)} files  [root={root}]")
 
-    if len(all_files) > cfg.large_project_threshold:
+    if len(all_files) > cfg.mega_project_threshold:
+        py_logger.info("Mega project — running two-level file selection...")
+        context = _phase0_mega(task, root, all_files, cfg)
+        if context is None:
+            return False
+    elif len(all_files) > cfg.large_project_threshold:
         py_logger.info("Large project — running file selection phase...")
         tree   = _build_file_tree(root, all_files)
         fr_raw = _llm_with_retry(
@@ -67,7 +84,11 @@ def run_agent(task: str, root: Path, cfg: ConfigSnapshot, bus: EventBus) -> bool
     # ── Phase 1: plan ──────────────────────────────────────────────────────
     py_logger.info("Requesting plan from LLM...")
     plan_raw = _llm_with_retry(
-        plan_messages(task, str(root), context, enable_thinking=cfg.enable_thinking),
+        plan_messages(
+            task, str(root), context,
+            enable_thinking=cfg.enable_thinking,
+            system_prefix=cfg.system_prefix,
+        ),
         cfg,
     )
     if plan_raw is None:
@@ -84,6 +105,12 @@ def run_agent(task: str, root: Path, cfg: ConfigSnapshot, bus: EventBus) -> bool
     # ── Phase 3: final summary ─────────────────────────────────────────────
     py_logger.info("Requesting final summary from LLM...")
     events_log = _format_events(bus.all())
+    if len(events_log) > cfg.events_compress_threshold:
+        py_logger.info(f"Events log too long ({len(events_log)} chars) — compressing...")
+        compressed = _llm_with_retry(compress_messages(events_log), cfg)
+        if compressed:
+            events_log = compressed
+            py_logger.info(f"Events log compressed to {len(events_log)} chars")
     final_raw  = _llm_with_retry(
         final_messages(task, orch._written, events_log, enable_thinking=cfg.enable_thinking),
         cfg,
@@ -106,7 +133,29 @@ def run_agent(task: str, root: Path, cfg: ConfigSnapshot, bus: EventBus) -> bool
 
 # ── Helpers ────────────────────────────────────────────────────────────────
 
-def _collect_files(root: Path) -> list[Path]:
+def _load_ignore_patterns(root: Path, extra: tuple) -> list[str]:
+    patterns = list(extra)
+    ignore_file = root / _ARTEMISIGNORE
+    if ignore_file.is_file():
+        for line in ignore_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                patterns.append(line)
+    return patterns
+
+
+def _is_ignored(rel_posix: str, patterns: list[str]) -> bool:
+    for pat in patterns:
+        if fnmatch.fnmatch(rel_posix, pat):
+            return True
+        # also match basename
+        if fnmatch.fnmatch(rel_posix.split("/")[-1], pat):
+            return True
+    return False
+
+
+def _collect_files(root: Path, ignore_patterns: list[str] | None = None) -> list[Path]:
+    patterns = ignore_patterns or []
     files: list[Path] = []
     for path in sorted(root.rglob("*")):
         if not path.is_file():
@@ -114,8 +163,66 @@ def _collect_files(root: Path) -> list[Path]:
         rel = path.relative_to(root)
         if any(part in _SKIP_DIRS for part in rel.parts):
             continue
+        if patterns and _is_ignored(rel.as_posix(), patterns):
+            continue
         files.append(path)
     return files
+
+
+def _phase0_mega(task: str, root: Path, all_files: list[Path], cfg: ConfigSnapshot) -> str | None:
+    """Two-level file selection for very large projects (> mega_project_threshold)."""
+    # Step 0a: compact dir tree → LLM selects directories
+    dir_tree = _build_dir_summary(root, all_files)
+    fr_raw = _llm_with_retry(
+        file_request_messages(task, str(root), dir_tree, enable_thinking=cfg.enable_thinking),
+        cfg,
+    )
+    if fr_raw is None:
+        return None
+
+    # Try to parse as file_request (LLM may have given dirs or files)
+    selected = _parse_file_request(fr_raw, root, all_files)
+    if selected:
+        py_logger.info(f"Mega Phase 0a: selected {len(selected)} files")
+        return _build_selective_context(root, selected, cfg)
+
+    # If parse failed, fall back to symbol index of all files (truncated)
+    py_logger.warning("Mega Phase 0a: parse failed — using symbol index fallback")
+    return _build_symbol_context(root, all_files, cfg)
+
+
+def _build_dir_summary(root: Path, files: list[Path]) -> str:
+    from collections import defaultdict
+    dirs: dict[str, list[str]] = defaultdict(list)
+    for f in files:
+        rel  = f.relative_to(root)
+        parts = rel.parts
+        top  = parts[0] if len(parts) > 1 else "."
+        dirs[top].append(rel.as_posix())
+
+    lines = ["## Project directory summary\n"]
+    for d, fs in sorted(dirs.items()):
+        lines.append(f"  {d}/ ({len(fs)} files)")
+        for fp in fs[:5]:
+            lines.append(f"    {fp}")
+        if len(fs) > 5:
+            lines.append(f"    ... and {len(fs) - 5} more")
+    lines.append("\n")
+    return "\n".join(lines)
+
+
+def _build_symbol_context(root: Path, files: list[Path], cfg: ConfigSnapshot) -> str:
+    blocks: list[str] = ["## Symbol index\n"]
+    total = 0
+    for path in files:
+        if path.suffix != ".py":
+            continue
+        block = build_symbol_index_for_file(path, root)
+        if total + len(block) > cfg.max_context_bytes:
+            break
+        blocks.append(block)
+        total += len(block)
+    return "\n".join(blocks)
 
 
 def _build_file_tree(root: Path, files: list[Path]) -> str:
@@ -135,9 +242,17 @@ def _build_file_contents(root: Path, files: list[Path], cfg: ConfigSnapshot) -> 
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        if len(text) > cfg.max_file_bytes:
-            text = text[:cfg.max_file_bytes] + "\n... (truncated)"
-        block = f"### {rel}\n```{path.suffix.lstrip('.')}\n{text}\n```\n"
+
+        # Use symbol index for large Python files when enabled
+        if cfg.use_symbol_index and path.suffix == ".py" and len(text) > cfg.max_file_bytes:
+            block = build_symbol_index_for_file(path, root)
+        else:
+            if cfg.strip_comments and path.suffix == ".py":
+                text = strip_for_context(text, path.suffix)
+            if len(text) > cfg.max_file_bytes:
+                text = text[:cfg.max_file_bytes] + "\n... (truncated)"
+            block = f"### {rel}\n```{path.suffix.lstrip('.')}\n{text}\n```\n"
+
         if total + len(block) > cfg.max_context_bytes:
             break
         blocks.append(block)
@@ -154,9 +269,15 @@ def _build_selective_context(root: Path, files: list[Path], cfg: ConfigSnapshot)
         except OSError:
             blocks.append(f"### {rel}\n(unreadable)\n")
             continue
-        if len(text) > cfg.max_file_bytes:
-            text = text[:cfg.max_file_bytes] + "\n... (truncated)"
-        blocks.append(f"### {rel}\n```{path.suffix.lstrip('.')}\n{text}\n```\n")
+
+        if cfg.use_symbol_index and path.suffix == ".py" and len(text) > cfg.max_file_bytes:
+            blocks.append(build_symbol_index_for_file(path, root))
+        else:
+            if cfg.strip_comments and path.suffix == ".py":
+                text = strip_for_context(text, path.suffix)
+            if len(text) > cfg.max_file_bytes:
+                text = text[:cfg.max_file_bytes] + "\n... (truncated)"
+            blocks.append(f"### {rel}\n```{path.suffix.lstrip('.')}\n{text}\n```\n")
     return "\n".join(blocks)
 
 
@@ -206,3 +327,33 @@ def _llm_with_retry(messages: list[dict], cfg: ConfigSnapshot) -> str | None:
 
 def _format_events(events: list) -> str:
     return "\n".join(f"[{e.kind}] {e.data}" for e in events)
+
+
+def _resolve_model(task: str, cfg: ConfigSnapshot) -> str:
+    """Return the model to use based on routing config."""
+    mode = cfg.routing_mode
+    model_map = {
+        "easy":   cfg.routing_easy   or cfg.model,
+        "medium": cfg.routing_medium or cfg.model,
+        "hard":   cfg.routing_hard   or cfg.model,
+    }
+
+    if mode in model_map:
+        chosen = model_map[mode]
+        py_logger.info(f"Routing: mode={mode} → model={chosen}")
+        return chosen
+
+    if mode == "auto":
+        classifier = cfg.routing_classifier or cfg.routing_easy or cfg.model
+        import dataclasses as _dc
+        clf_cfg = _dc.replace(cfg, model=classifier, max_tokens=16)
+        raw = _llm_with_retry(classify_messages(task), clf_cfg)
+        if raw:
+            level = raw.strip().lower().split()[0] if raw.strip() else ""
+            if level in model_map:
+                chosen = model_map[level]
+                py_logger.info(f"Routing: auto classified={level} → model={chosen}")
+                return chosen
+        py_logger.warning("Routing: classification failed, using default model")
+
+    return cfg.model

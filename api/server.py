@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from agent.runner import run_agent
 from config.manager import ConfigManager
 from events.bus import EventBus
+from events.event_types import STEP_START, STEP_DONE
 from llm.client import list_models
 from logger.logger import py_logger, WS_CLIENTS, LOG_BUFFER
 
@@ -37,6 +38,7 @@ _run_state: dict[str, Any] = {
     "model":        None,
     "started_at":   None,
     "finished_at":  None,
+    "steps":        [],
 }
 
 
@@ -83,7 +85,7 @@ async def save_settings(body: dict):
     section = (body.get("section") or "").strip()
     data    = body.get("data") or {}
 
-    valid_sections = {"llm", "context", "agent", "api"}
+    valid_sections = {"llm", "context", "agent", "api", "prompts", "routing", "mcp"}
     if section not in valid_sections:
         raise HTTPException(400, f"Unknown section: {section!r}. Valid: {valid_sections}")
     if not isinstance(data, dict):
@@ -136,11 +138,12 @@ async def post_run(body: dict):
         raise HTTPException(409, "An agent run is already in progress")
 
     project_root_str = (body.get("project_root") or "").strip()
-    root = (
-        Path(project_root_str).expanduser().resolve()
-        if project_root_str
-        else _HERE.parent
-    )
+    if project_root_str:
+        root = Path(project_root_str).expanduser().resolve()
+    elif cfg.work_dir:
+        root = Path(cfg.work_dir).expanduser().resolve()
+    else:
+        root = _HERE.parent
     if not root.is_dir():
         raise HTTPException(400, f"project_root not found: {root}")
 
@@ -160,6 +163,7 @@ async def post_run(body: dict):
         "model":        cfg.model,
         "started_at":   datetime.now(timezone.utc).isoformat(),
         "finished_at":  None,
+        "steps":        [],
     })
 
     py_logger.info(
@@ -169,6 +173,21 @@ async def post_run(body: dict):
 
     def _on_event(event) -> None:
         py_logger.info(f"[{event.kind}] {event.data}")
+        if event.kind == STEP_START:
+            d = event.data
+            _run_state["steps"].append({
+                "index":  d["index"],
+                "action": d["action"],
+                "path":   d["path"],
+                "status": "running",
+                "result": "",
+            })
+        elif event.kind == STEP_DONE:
+            d = event.data
+            for s in _run_state["steps"]:
+                if s["index"] == d["index"]:
+                    s["status"] = d["status"]
+                    break
 
     bus = EventBus(on_post=_on_event)
 
@@ -185,6 +204,11 @@ async def post_run(body: dict):
     asyncio.create_task(_run())
 
     return {"status": "running", "task": task, "root": str(root), "model": cfg.model}
+
+
+@app.get("/steps")
+async def get_steps():
+    return {"steps": _run_state["steps"]}
 
 
 @app.post("/clear_logs")

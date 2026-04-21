@@ -28,7 +28,54 @@ async function pollStatus() {
             if (runBtn) runBtn.disabled = false;
             if (_pollTimer) { clearInterval(_pollTimer); _pollTimer = null; }
         }
+        await pollSteps();
     } catch (_) {}
+}
+
+// ── Steps ─────────────────────────────────────────────────────────────────
+const ACTION_ICONS = { READ: "fa-file-lines", WRITE: "fa-pen", VALIDATE: "fa-check-circle", MCP: "fa-plug" };
+const STATUS_CLASSES = { running: "text-primary", ok: "text-success", failed: "text-danger", pending: "text-muted" };
+const STATUS_ICONS   = { running: "fa-spinner fa-spin", ok: "fa-check", failed: "fa-times", pending: "fa-clock" };
+
+async function pollSteps() {
+    try {
+        const r = await fetch("/steps");
+        const d = await r.json();
+        renderSteps(d.steps || []);
+    } catch (_) {}
+}
+
+function renderSteps(steps) {
+    const section = $("stepsSection");
+    const tbody   = $("stepsBody");
+    const summary = $("stepsSummary");
+    if (!section || !tbody) return;
+
+    if (!steps.length) {
+        section.style.setProperty("display", "none", "important");
+        return;
+    }
+    section.style.removeProperty("display");
+
+    const ok     = steps.filter(s => s.status === "ok").length;
+    const failed = steps.filter(s => s.status === "failed").length;
+    summary.textContent = `${ok}/${steps.length} завершено${failed ? `, ${failed} ошибок` : ""}`;
+
+    tbody.innerHTML = steps.map(s => {
+        const aIcon = ACTION_ICONS[s.action] || "fa-cog";
+        const sClass = STATUS_CLASSES[s.status] || "";
+        const sIcon  = STATUS_ICONS[s.status]  || "fa-circle";
+        return `<tr>
+            <td class="text-muted">${s.index + 1}</td>
+            <td><i class="fas ${aIcon} me-1"></i>${s.action}</td>
+            <td style="font-family:Consolas,monospace;font-size:12px;word-break:break-all">${escHtml(s.path)}</td>
+            <td class="${sClass}"><i class="fas ${sIcon} me-1"></i>${s.status}</td>
+        </tr>`;
+    }).join("");
+}
+
+function escHtml(t) {
+    return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
 
 // ── Models combobox ───────────────────────────────────────────────────────
@@ -101,6 +148,10 @@ async function loadConfig() {
         const d = await r.json();
         const area = $("configArea");
         if (area) area.value = JSON.stringify(d, null, 2);
+        const rootInput = $("rootInput");
+        if (rootInput && !rootInput.value && d.work_dir) {
+            rootInput.placeholder = `По умолчанию: ${d.work_dir}`;
+        }
         showMsg("cfgMsg", "", "");
     } catch (e) {
         showMsg("cfgMsg", "danger", "Не удалось загрузить конфиг");
