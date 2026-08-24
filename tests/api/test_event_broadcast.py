@@ -55,7 +55,7 @@ def test_broadcast_event_buffer_is_bounded():
 
 async def test_all_event_kinds_reach_run_state_or_buffer_via_on_event():
     """Every event kind posted by the Orchestrator must be broadcast, not just
-    the 4 that update _run_state (STEP_START/STEP_DONE/EXEC_STEP_FAILED/SESSION_END).
+    the 4 that write steps to the sessions DB (STEP_START/STEP_DONE/EXEC_STEP_FAILED/SESSION_END).
     """
     set_main_loop(asyncio.get_running_loop())
     from events.bus import EventBus

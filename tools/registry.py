@@ -5,10 +5,11 @@ from core.path_sandbox import PathSandbox, PathSandboxError
 from tools.mcp_pool import McpConnectionPool
 from tools.read_file import read_file
 from tools.write_file import write_file
+from tools.delete_file import delete_file
 from tools.compile_check import compile_check
 
 STAGE_PERMISSIONS: dict[str, set[str]] = {
-    "EXECUTION": {"read_file", "write_file", "compile_check", "use_mcp_tool"},
+    "EXECUTION": {"read_file", "write_file", "delete_file", "compile_check", "use_mcp_tool"},
     "VALIDATION": {"compile_check"},
 }
 
@@ -59,6 +60,8 @@ class ToolRegistry:
             return read_file(path=args["path"], sandbox=sandbox, budget=budget)
         if name == "write_file":
             return write_file(path=args["path"], content=args["content"], sandbox=sandbox)
+        if name == "delete_file":
+            return delete_file(path=args["path"], sandbox=sandbox)
         if name == "compile_check":
             return compile_check(paths=args["paths"], sandbox=sandbox)
         if name == "use_mcp_tool":

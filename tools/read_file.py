@@ -3,11 +3,27 @@ from core.context_budget import ContextBudget
 from core.path_sandbox import PathSandbox, PathSandboxError
 
 
+def is_absent_read(reason: str) -> bool:
+    """True when a READ failed because the target is missing or not a file."""
+    text = reason.lower()
+    return (
+        text.startswith("file not found:")
+        or text.startswith("not a file:")
+        or "no such file or directory" in text
+        or "[errno 2]" in text
+    )
+
+
 def read_file(path: str, sandbox: PathSandbox, budget: ContextBudget) -> DispatchResult:
     try:
         resolved = sandbox.validate(path)
     except PathSandboxError as e:
         return DispatchResult(content=str(e), was_truncated=False, ok=False)
+
+    if not resolved.exists():
+        return DispatchResult(content=f"file not found: {path}", was_truncated=False, ok=False)
+    if not resolved.is_file():
+        return DispatchResult(content=f"not a file: {path}", was_truncated=False, ok=False)
 
     try:
         raw = resolved.read_bytes()

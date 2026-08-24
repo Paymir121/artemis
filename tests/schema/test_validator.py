@@ -49,7 +49,10 @@ class TestPlan:
 
     def test_unknown_action_rejected(self):
         with pytest.raises(ValidationError, match="not in"):
-            validate_response(_plan([{"action": "DELETE", "path": "a.py"}]))
+            validate_response(_plan([{"action": "BOGUS", "path": "a.py"}]))
+
+    def test_delete_action_ok(self):
+        validate_response(_plan([{"action": "DELETE", "path": "notes.txt"}]))
 
     def test_missing_memory_update_needed(self):
         plan = _plan([{"action": "READ", "path": "a.py"}])

@@ -26,6 +26,7 @@ Rules:
 - files must be a non-empty list of relative paths (no leading /, no ..)
 - Select only files genuinely relevant to the task — 3 to 20 files maximum
 - Prefer entry points, modules directly mentioned in the task, and key interfaces
+- If the task is a review, critique, or "what to improve": pick implementation source files, not only README / ARCHITECTURE / docs
 - Do NOT select test files, lock files, or generated files unless the task explicitly involves them
 - reason must be a non-empty string
 - Respond with ONLY the JSON object, nothing else
@@ -50,6 +51,10 @@ Your response MUST match this schema exactly:
         "content": "<full file content as a string>"
       },
       {
+        "action": "DELETE",
+        "path": "relative/path"
+      },
+      {
         "action": "VALIDATE",
         "path": "relative/path"
       }
@@ -60,10 +65,13 @@ Your response MUST match this schema exactly:
 }
 
 Rules:
-- If the task is conversational or informational and requires no file changes (e.g. a greeting or a question about the project), respond with "steps": [] and "affected_files": [].
-- CRITICAL: if the task requires creating or modifying any files, you MUST include WRITE steps with complete file content. A plan with only READ steps accomplishes nothing — READ is only for gathering context before writing.
+- Empty steps ONLY for greetings, thanks, or questions that need no code at all.
+- If the user asks what to improve, what's wrong, to review, or how the project works: READ the implementation files (not only README/ARCHITECTURE). Do not WRITE unless they asked to apply a change. READ-only is valid here — the final phase answers from what you read.
+- Prefer paths that appear in the provided file tree. A READ of a missing file is skipped and the run continues — do not invent paths like config/config.json if the tree shows config.json at the root.
+- CRITICAL: if the user asked to create or modify files, you MUST include WRITE steps with complete file content. For those tasks a plan with only READ steps accomplishes nothing.
 - WRITE steps MUST include "content" with the COMPLETE new file content (not a diff, not a fragment — the entire file)
-- READ and VALIDATE steps must NOT include "content"
+- DELETE removes a file inside the project root (not a directory). Use it when the user asked to delete a file.
+- READ, DELETE and VALIDATE steps must NOT include "content"
 - affected_files is required when any step is WRITE; list every WRITE path
 - All paths must be relative (no leading /, no ..)
 - VALIDATE runs a Python compile check — use only for .py files after writing them
@@ -80,7 +88,7 @@ Your response MUST match this schema exactly:
 {
   "type": "final",
   "data": {
-    "summary": "one or two sentences describing what was accomplished",
+    "summary": "your answer for the user",
     "files_written": ["exact paths that were written — provided to you below"],
     "tests_ran": false,
     "tests_passed": null,
@@ -90,6 +98,11 @@ Your response MUST match this schema exactly:
 
 Rules:
 - summary must be a non-empty string
+- NEVER treat a skipped READ / file-not-found path as a finding or as the answer — those are guessed paths that do not exist, not gaps in the codebase
+- if files_written is empty, summary must be a complete answer to the task, grounded in "## Files read" and the project context — name concrete paths and what you observed
+- do not pad with generic advice (add tests, add logging, add error handling, add validation) unless you can point to a specific gap in this repo
+- prefer a short bullet list of real findings over a paragraph of architecture slogans
+- if files_written is non-empty, summary may be brief (one or two sentences) — the file list itself is the answer
 - files_written MUST be exactly the list given to you — do not add, remove, or rename entries
 - tests_ran must be false
 - tests_passed must be null (because tests_ran is false)
@@ -97,12 +110,49 @@ Rules:
 - Respond with ONLY the JSON object, nothing else
 """
 
+# Same as FINAL_SYSTEM, except memory_updates may carry a freeform note for
+# future runs in this session — used when the plan phase set
+# memory_update_needed: true. The memory_updates JSON key/shape stays "{}"
+# in FINAL_SYSTEM above when this isn't used, so default behavior is
+# unchanged unless the plan explicitly asked for it.
+FINAL_SYSTEM_WITH_MEMORY = """\
+/nothink
+You are Artemis. Code execution has completed. Respond with ONLY a valid JSON object. No explanation, no markdown.
+
+Your response MUST match this schema exactly:
+{
+  "type": "final",
+  "data": {
+    "summary": "your answer for the user",
+    "files_written": ["exact paths that were written — provided to you below"],
+    "tests_ran": false,
+    "tests_passed": null,
+    "memory_updates": {"session.md": "optional short note for future runs in this session, or omit the key entirely"}
+  }
+}
+
+Rules:
+- summary must be a non-empty string
+- NEVER treat a skipped READ / file-not-found path as a finding or as the answer — those are guessed paths that do not exist, not gaps in the codebase
+- if files_written is empty, summary must be a complete answer to the task, grounded in "## Files read" and the project context — name concrete paths and what you observed
+- do not pad with generic advice (add tests, add logging, add error handling, add validation) unless you can point to a specific gap in this repo
+- prefer a short bullet list of real findings over a paragraph of architecture slogans
+- if files_written is non-empty, summary may be brief (one or two sentences) — the file list itself is the answer
+- files_written MUST be exactly the list given to you — do not add, remove, or rename entries
+- tests_ran must be false
+- tests_passed must be null (because tests_ran is false)
+- memory_updates may optionally include {"session.md": "..."} — a short freeform note (facts, decisions, conventions) worth remembering for later runs in this same session. Only write something genuinely useful; otherwise use {}.
+- Respond with ONLY the JSON object, nothing else
+"""
+
 
 COMPRESS_SYSTEM = """\
 /nothink
 You are a concise summarizer. Summarize the following agent execution log.
-Keep: all errors, all files written, all failed steps, final outcome.
-Drop: verbose tool results, repetitive read operations.
+Keep: all real errors, all files written, all failed WRITE/DELETE/VALIDATE steps, and one line per file actually read (path + what it contains).
+Dropped/skipped READs are guessed missing paths — one short line, not findings.
+Drop: raw file dumps, repeated LLM_CALL noise.
+Do not drop successful read operations — the final answer needs those findings.
 Output plain text, no JSON. Max 400 words.
 """
 
@@ -150,15 +200,33 @@ def plan_messages(
     ]
 
 
-def final_messages(task: str, files_written: list[str], events_log: str, enable_thinking: bool = False) -> list[dict]:
+def _final_system(memory_update_needed: bool) -> str:
+    return FINAL_SYSTEM_WITH_MEMORY if memory_update_needed else FINAL_SYSTEM
+
+
+def _final_user_content(task: str, files_written: list[str], events_log: str, context: str = "") -> str:
+    parts = [f"Task was: {task}\n"]
+    if context:
+        parts.append(f"## Контекст проекта\n{context}")
+    parts.append(f"Files actually written (use these exactly): {json.dumps(files_written)}")
+    parts.append(f"Execution log:\n{events_log}")
+    return "\n\n".join(parts)
+
+
+def final_messages(
+    task: str,
+    files_written: list[str],
+    events_log: str,
+    context: str = "",
+    memory_update_needed: bool = False,
+    enable_thinking: bool = False,
+) -> list[dict]:
     return [
-        {"role": "system", "content": _apply_thinking(FINAL_SYSTEM, enable_thinking)},
+        {"role": "system", "content": _apply_thinking(_final_system(memory_update_needed), enable_thinking)},
         {
             "role": "user",
             "content": (
-                f"Task was: {task}\n\n"
-                f"Files actually written (use these exactly): {json.dumps(files_written)}\n\n"
-                f"Execution log:\n{events_log}\n\n"
+                f"{_final_user_content(task, files_written, events_log, context)}\n\n"
                 "Respond with the JSON final response."
             ),
         },
@@ -227,16 +295,16 @@ def final_repair_messages(
     events_log: str,
     previous_raw: str,
     error: str,
+    context: str = "",
+    memory_update_needed: bool = False,
     enable_thinking: bool = False,
 ) -> list[dict]:
     return [
-        {"role": "system", "content": _apply_thinking(FINAL_SYSTEM, enable_thinking)},
+        {"role": "system", "content": _apply_thinking(_final_system(memory_update_needed), enable_thinking)},
         {
             "role": "user",
             "content": (
-                f"Task was: {task}\n\n"
-                f"Files actually written (use these exactly): {json.dumps(files_written)}\n\n"
-                f"Execution log:\n{events_log}\n\n"
+                f"{_final_user_content(task, files_written, events_log, context)}\n\n"
                 "Your previous response was rejected:\n"
                 f"{_truncate_for_repair(previous_raw)}\n\n"
                 "Rejection reason:\n"
@@ -263,7 +331,7 @@ PLAN_JSON_SCHEMA: dict = {
                     "items": {
                         "type": "object",
                         "properties": {
-                            "action":  {"enum": ["READ", "WRITE", "VALIDATE", "MCP"]},
+                            "action":  {"enum": ["READ", "WRITE", "DELETE", "VALIDATE", "MCP"]},
                             "path":    {"type": "string"},
                             "content": {"type": "string"},
                             "server":  {"type": "string"},

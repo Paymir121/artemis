@@ -88,6 +88,7 @@
         showLogBtn.onclick = () => {
             logContainer.style.display = "flex";
             showLogBtn.style.display = "none";
+            document.body.classList.add("log-open");
         };
     }
 
@@ -95,6 +96,7 @@
         hideLogBtn.onclick = () => {
             logContainer.style.display = "none";
             if (showLogBtn) showLogBtn.style.display = "block";
+            document.body.classList.remove("log-open");
         };
     }
 

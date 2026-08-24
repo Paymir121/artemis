@@ -371,7 +371,12 @@ async function rescanContextLayers() {
             if (canonEl)  canonEl.value  = (imp.canon_files || []).join("\n");
             if (skillsEl) skillsEl.value = (imp.skills_dirs || []).join("\n");
             renderLayersDetected({ canon_files: imp.canon_files, skills_dirs: imp.skills_dirs });
-            showMsg("context_layers", "success", "Окружение пересканировано — не забудьте «Сохранить»");
+            const nCanon  = (imp.canon_files  || []).length;
+            const nSkills = (imp.skills_dirs || []).length;
+            const msg = (!nCanon && !nSkills)
+                ? "Другие агенты не найдены — импорт очищен, список сохранён"
+                : `Правила обновлены и сохранены (канон: ${nCanon}, skills: ${nSkills})`;
+            showMsg("context_layers", "success", msg);
         } else {
             showMsg("context_layers", "danger", d.detail || `Ошибка ${r.status}`);
         }
@@ -452,6 +457,74 @@ async function loadModelsSettings() {
     }
 }
 
+function _apiDetail(d) {
+    if (!d) return "";
+    if (typeof d.detail === "string") return d.detail;
+    if (Array.isArray(d.detail)) {
+        return d.detail.map(x => x.msg || JSON.stringify(x)).join("; ");
+    }
+    return d.detail ? JSON.stringify(d.detail) : "";
+}
+
+function _renderBenchResult(box, data) {
+    const q = data.quantization ? ` · ${data.quantization}` : "";
+    box.className = "bench-result";
+    box.hidden = false;
+    box.innerHTML =
+        `<div class="bench-speed">${data.tokens_per_sec_gen} ток/с${q}</div>` +
+        `<div class="bench-meta">${data.model}</div>` +
+        `<div class="bench-meta">Первый токен: ${data.time_to_first_token_s} с · ` +
+        `${data.completion_tokens} токенов за ${data.total_wall_s} с ` +
+        `(средняя с задержкой: ${data.tokens_per_sec_wall} ток/с)</div>`;
+}
+
+async function benchmarkSelectedModel(selectEl, resultId) {
+    const box = $(resultId);
+    const sel = typeof selectEl === "string" ? $(selectEl) : selectEl;
+    let model = (sel && sel.value || "").trim();
+    if (!model) {
+        model = ($("modelSelectSettings")?.value || "").trim();
+    }
+    if (!model) {
+        if (box) {
+            box.hidden = false;
+            box.className = "bench-result bench-error";
+            box.textContent = "Сначала выберите модель.";
+        }
+        return;
+    }
+    const buttons = document.querySelectorAll("[data-bench-btn]");
+    buttons.forEach(b => { b.disabled = true; });
+    if (box) {
+        box.hidden = false;
+        box.className = "bench-result";
+        box.textContent = "Замер… генерирую ~256 токенов (обычно 5–15 с).";
+    }
+    try {
+        const r = await fetch("/api/models/benchmark", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ model, max_tokens: 256 }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) {
+            if (box) {
+                box.className = "bench-result bench-error";
+                box.textContent = _apiDetail(d) || `Ошибка ${r.status}`;
+            }
+            return;
+        }
+        if (box) _renderBenchResult(box, d);
+    } catch (e) {
+        if (box) {
+            box.className = "bench-result bench-error";
+            box.textContent = "Ошибка запроса: " + e.message;
+        }
+    } finally {
+        buttons.forEach(b => { b.disabled = false; });
+    }
+}
+
 // ── Restore active tab from sessionStorage ────────────────────────────────
 (function restoreTab() {
     try {
@@ -472,6 +545,44 @@ document.querySelectorAll("[data-bs-toggle='tab']").forEach(btn => {
 });
 
 // ── Init ──────────────────────────────────────────────────────────────────
+async function loadSidebarSessions() {
+    const list = $("sessionList");
+    if (!list) return;
+    try {
+        const cr = await fetch("/config");
+        const cfg = await cr.json();
+        const root = (cfg.work_dir || "").trim();
+        if (!root) {
+            list.innerHTML = '<div class="sidebar-sessions-empty">Нет work_dir</div>';
+            return;
+        }
+        const r = await fetch("/sessions?project_root=" + encodeURIComponent(root));
+        const d = await r.json();
+        const sessions = d.sessions || [];
+        if (!sessions.length) {
+            list.innerHTML = '<div class="sidebar-sessions-empty">Пока нет чатов</div>';
+            return;
+        }
+        const esc = t => String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+        list.innerHTML = sessions.map(s => {
+            const label = (s.title || s.task || s.id).slice(0, 60);
+            return `<div class="session-item" role="button" tabindex="0" data-id="${esc(s.id)}">
+                <div class="session-item-text">
+                    <div class="session-item-title">${esc(label)}</div>
+                </div>
+            </div>`;
+        }).join("");
+        list.querySelectorAll(".session-item").forEach(el => {
+            el.addEventListener("click", () => {
+                localStorage.setItem("artemis.session." + root, el.dataset.id);
+                location.href = "/";
+            });
+        });
+    } catch (_) {
+        list.innerHTML = '<div class="sidebar-sessions-empty">Не удалось загрузить чаты</div>';
+    }
+}
+
 (async () => {
     await loadAllForms();
     // After forms are filled, update model select with current value from form
@@ -481,5 +592,6 @@ document.querySelectorAll("[data-bs-toggle='tab']").forEach(btn => {
         const hidden = form.querySelector("[name='model']");
         if (hidden) modelInput.dataset.current = hidden.value || "";
     }
+    loadSidebarSessions();
     await loadModelsSettings();
 })();

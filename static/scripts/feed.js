@@ -52,19 +52,6 @@
 
     function render(kind, data) {
         switch (kind) {
-            case "TOOL_CALL":
-                if (data.tool === "read_file") {
-                    addLine("fa-file-lines", "", `Читаю ${path(data.path)}`, `Читаю ${data.path}`);
-                } else if (data.tool === "write_file") {
-                    addLine("fa-pen", "", `Пишу ${path(data.path)}`, `Пишу ${data.path}`);
-                } else if (data.tool === "compile_check") {
-                    addLine("fa-check-circle", "", `Проверяю синтаксис: ${path(data.path)}`, `Проверяю синтаксис: ${data.path}`);
-                } else if (data.tool === "use_mcp_tool") {
-                    addLine("fa-plug", "", `MCP: ${escHtml(data.path)} @ ${escHtml(data.server)}`,
-                        `MCP: ${data.path} @ ${data.server}`);
-                }
-                break;
-
             case "LLM_CALL_START": {
                 const entry = PHASE_LABELS[data.phase];
                 if (entry) addLine(entry[0], "feed-llm", entry[1], entry[1]);
@@ -78,46 +65,9 @@
                 }
                 break;
 
-            case "EXEC_STEP_FAILED": {
-                const text = `Ошибка на шаге ${data.action} ${data.path} — ${data.reason || ""}`;
-                addLine("fa-triangle-exclamation", "feed-error",
-                    `Ошибка на шаге ${escHtml(data.action)} ${path(data.path)} — ${escHtml(data.reason || "")}`, text);
-                break;
-            }
-
-            case "CONTEXT_TRUNCATED":
-                addLine("fa-scissors", "", `Файл ${path(data.path)} обрезан по лимиту контекста`,
-                    `Файл ${data.path} обрезан по лимиту контекста`);
-                break;
-
-            case "COMPILE_CHECK_DONE": {
-                const results = data.results || [];
-                if (data.all_ok) {
-                    const text = `Проверка синтаксиса: ${results.length} файл(ов) OK`;
-                    addLine("fa-check-circle", "feed-success", escHtml(text), text);
-                } else {
-                    const bad = results.filter(r => !r.ok).map(r => r.path).join(", ");
-                    const text = `Проверка синтаксиса не пройдена: ${bad}`;
-                    addLine("fa-triangle-exclamation", "feed-error", escHtml(text), text);
-                }
-                break;
-            }
-
             case "ERROR": {
                 const text = `Ошибка: ${data.message || ""}`;
                 addLine("fa-triangle-exclamation", "feed-error", escHtml(text), text);
-                break;
-            }
-
-            case "SESSION_END": {
-                const text = `Готово — ${data.summary || ""}`;
-                addLine("fa-flag-checkered", "feed-success", escHtml(text), text);
-                break;
-            }
-
-            case "REPAIR_ATTEMPT": {
-                const text = `Повтор (${data.response_type}) ${data.attempt}/${data.max_attempts} — ${data.reason || ""}`;
-                addLine("fa-rotate", "feed-cancelled", escHtml(text), text);
                 break;
             }
 
@@ -127,27 +77,8 @@
                 break;
             }
 
-            case "CONTEXT_ENV_DETECTED": {
-                const n = (data.found || []).length;
-                const text = n
-                    ? `Обнаружено окружение агентов: ${data.found.join(", ")}`
-                    : "Окружение других агентов не обнаружено — использую собственный профиль ~/.artemis";
-                addLine("fa-magnifying-glass-chart", "", escHtml(text), text);
-                break;
-            }
-
-            case "CONTEXT_LAYERS_LOADED": {
-                if (!data.canon_sources?.length && !data.skills_selected?.length) break;
-                const parts = [];
-                if (data.canon_sources?.length) parts.push(`канон: ${data.canon_sources.join(" + ")}`);
-                if (data.skills_selected?.length) parts.push(`skills: ${data.skills_selected.join(", ")}`);
-                const text = `Контекст загружен — ${parts.join(" · ")}`;
-                addLine("fa-book-open", "", escHtml(text), text);
-                break;
-            }
-
             default:
-                break; // STEP_START/STEP_DONE/TOOL_RESULT/REASONING_SUMMARY — full detail stays in the log panel
+                break; // steps, file reads, SESSION_END — conversation thread is the user-facing history
         }
     }
 

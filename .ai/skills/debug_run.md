@@ -47,13 +47,14 @@ Use for: агент упал на конкретной фазе, нужно по
 
 ## Step 4 — Check Tool Execution
 
-`orchestrator.py` меняет состояние на `FAILED` если `dispatch()` вернул `result.ok = False`.
+`orchestrator.py` меняет состояние на `FAILED` если `dispatch()` вернул `result.ok = False` — **кроме READ отсутствующего файла** (status=`skipped`, run продолжается).
 
-Возможные причины:
+Возможные причины фатального сбоя:
 - **SandboxViolation** — LLM написал path с `..` или абсолютный путь вне project_root → `core/path_sandbox.py`
 - **OSError при write** — нет прав, диск полон
 - **compile_check fails** — синтаксическая ошибка в сгенерированном Python-файле
 - **Tool not registered** — неизвестный `action` в плане; проверь `STAGE_PERMISSIONS` в `tools/registry.py`
+- **READ missing file** — больше не валит run. В логе: `EXEC_STEP_FAILED` + `STEP_DONE status=skipped`. Если весь run всё равно FAILED — смотри следующий шаг после skipped.
 
 ---
 

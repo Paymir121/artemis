@@ -115,3 +115,80 @@ def test_context_layers_disabled_skips_everything(tmp_path, monkeypatch):
     assert runner.run_agent("do something", root, cfg, bus) is True
     assert calls["saw_canon"] is False
     assert not any(e.kind == CONTEXT_LAYERS_LOADED for e in events)
+
+
+def test_second_run_in_same_session_sees_written_memory(tmp_path, monkeypatch):
+    """Two runs sharing a session_id: the final of the first writes session.md,
+    the plan prompt of the second includes '## Память предыдущих сессий'."""
+    home = tmp_path / "home"
+    monkeypatch.setattr(cl, "global_profile_dir", lambda: home / ".artemis")
+
+    root = _project(tmp_path)
+    monkeypatch.setattr(runner, "get_model_info", lambda *a, **kw: None)
+
+    from sessions.manager import SessionStore
+    store = SessionStore(db_path=tmp_path / "s.sqlite3")
+    sid = store.create_session(project_root=str(root), task="first")
+
+    plan_systems: list[str] = []
+    n = {"calls": 0}
+
+    def fake_chat(messages, **kw):
+        n["calls"] += 1
+        if n["calls"] % 2 == 1:
+            plan_systems.append(messages[0]["content"])
+            return json.dumps({
+                "type": "plan",
+                "data": {"steps": [], "memory_update_needed": True},
+            })
+        return json.dumps({
+            "type": "final",
+            "data": {
+                "summary": "done", "tests_ran": False, "tests_passed": None,
+                "files_written": [],
+                "memory_updates": {"session.md": "user prefers pytest"},
+            },
+        })
+
+    monkeypatch.setattr(runner, "chat", fake_chat)
+    cfg = _cfg(tmp_path)
+
+    assert runner.run_agent("first", root, cfg, EventBus(), session_id=sid, session_store=store) is True
+    assert runner.run_agent("second", root, cfg, EventBus(), session_id=sid, session_store=store) is True
+
+    assert "Память предыдущих сессий" not in plan_systems[0]
+    assert "Память предыдущих сессий" in plan_systems[1]
+    assert "user prefers pytest" in plan_systems[1]
+
+
+def test_second_run_sees_prior_conversation_in_plan(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    monkeypatch.setattr(cl, "global_profile_dir", lambda: home / ".artemis")
+    root = _project(tmp_path)
+    monkeypatch.setattr(runner, "get_model_info", lambda *a, **kw: None)
+
+    from sessions.manager import SessionStore
+    store = SessionStore(db_path=tmp_path / "s.sqlite3")
+    sid = store.create_session(project_root=str(root), task="first")
+
+    plan_systems: list[str] = []
+    n = {"calls": 0}
+
+    def fake_chat(messages, **kw):
+        n["calls"] += 1
+        if n["calls"] % 2 == 1:
+            plan_systems.append(messages[0]["content"])
+            return _plan_raw()
+        return _final_raw()
+
+    monkeypatch.setattr(runner, "chat", fake_chat)
+    cfg = _cfg(tmp_path)
+
+    assert runner.run_agent("what is this?", root, cfg, EventBus(), session_id=sid, session_store=store) is True
+    store.add_message(sid, "assistant", "Artemis is an LLM coding agent.")
+    assert runner.run_agent("and who wrote it?", root, cfg, EventBus(), session_id=sid, session_store=store) is True
+
+    assert "История переписки" not in plan_systems[0]
+    assert "История переписки" in plan_systems[1]
+    assert "Artemis is an LLM coding agent." in plan_systems[1]
+    assert "and who wrote it?" not in plan_systems[1]

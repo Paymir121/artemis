@@ -15,20 +15,22 @@ py -3 main.py
 
 ```
 agent/             — run_agent(), code_stripper, symbol_index (pipeline)
-api/               — FastAPI endpoints (/config, /run, /status, /steps, /ws/logs)
-config/            — ConfigManager, ConfigSnapshot, config.json
+api/               — FastAPI endpoints (/config, /run, /status, /steps, /sessions, /ws/logs)
+config/            — ConfigManager, ConfigSnapshot
 core/              — ContextBudget, PathSandbox, DispatchResult
 events/            — EventBus (with on_post hook), STEP_START/STEP_DONE events
 llm/               — HTTP client, prompt builders (plan, final, compress, classify)
 logger/            — py_logger (color + file + WebSocket broadcast)
-memory/            — MemoryManager (session.md, state.json)
+memory/            — MemoryManager (legacy .artemis_memory/; replaced by sessions)
 orchestrator/      — execution loop (READ / WRITE / VALIDATE / MCP steps)
 schema/            — parser, validator, final_enforcer
-static/            — Bootstrap 5 SPA (run panel, steps card, settings tabs)
+sessions/          — SQLAlchemy AgentSession + Step in artemis.sqlite3
+static/            — Bootstrap 5 SPA (run panel, session history, steps card, settings tabs)
 tools/             — ToolRegistry, read_file, write_file, compile_check, mcp_client
 utils/             — path_utils
 main.py            — entry point (uvicorn.run)
 config.json        — all settings
+artemis.sqlite3    — sessions/steps/memory (agent_sessions, agent_steps)
 ```
 
 ## Config Reference
@@ -85,7 +87,12 @@ config.json        — all settings
 Set `work_dir` in config.json to specify the default project directory. The agent uses this when no `project_root` is provided in the `/run` request.
 
 ### Step Tracking
-The main page shows a real-time table of execution steps (READ/WRITE/VALIDATE/MCP) with status icons and a "Результат / Ошибка" column. When a step fails, the error message from the tool (e.g. SandboxViolation, write error, compile error) is displayed inline. Endpoint `GET /steps` returns the current step list.
+The main page shows a real-time table of execution steps (READ/WRITE/VALIDATE/MCP) with status icons and a "Результат / Ошибка" column. When a step fails, the error message from the tool (e.g. SandboxViolation, write error, compile error) is displayed inline. Endpoint `GET /steps` returns the current step list (pass `session_id` to read a past run).
+
+### Sessions
+Each run is persisted as a row in `artemis.sqlite3` (`agent_sessions` / `agent_steps` / `agent_messages`) with its own isolated memory (`memory_md`). The run panel is a conversation: every prompt and answer stays in the thread; execution steps (many READ/WRITE actions) stay in the DB and the log, not on the page. Pick an existing session to continue it, or "Новая сессия" to start fresh.
+
+The `/run` endpoint always attaches a session (creates one, or reuses `session_id` from the body) and returns `session_id` in the 202 response.
 
 ### System Prompts
 Configure custom instructions prepended to the planning system prompt. Choose from presets (default, python_complex) or write your own. Managed in Settings → Промпты.
@@ -118,5 +125,5 @@ Configure servers in `mcp.servers`. The LLM can use `{"action": "MCP", "server":
 Python 3.11+, LM Studio (or any OpenAI-compatible server) running on configured `base_url`.
 
 ```
-fastapi, uvicorn[standard], aiofiles
+fastapi, uvicorn[standard], aiofiles, sqlalchemy>=2.0
 ```

@@ -16,6 +16,7 @@ from memory.manager import MemoryManager, MemoryWriteDenied
 from schema.parser import parse_response, ParseError
 from schema.validator import validate_response, ValidationError
 from schema.final_enforcer import enforce_final
+from tools.read_file import is_absent_read
 from tools.registry import ToolRegistry
 from utils.path_utils import to_posix_relative
 
@@ -48,6 +49,7 @@ class Orchestrator:
         self._written: list[str] = []
         self._compile_checked: set[str] = set()
         self._pending_memory: dict = {}
+        self._memory_update_needed = False
         self._step_index = 0
         # event cardinality guards
         self._reasoning_plan_emitted     = False
@@ -107,6 +109,8 @@ class Orchestrator:
             self._bus.post(Event(kind=REASONING_SUMMARY, data={"response_type": "plan"}))
             self._reasoning_plan_emitted = True
 
+        self._memory_update_needed = bool(obj["data"].get("memory_update_needed", False))
+
         for step in obj["data"]["steps"]:
             if not self._execute_step(step):
                 return False
@@ -135,21 +139,34 @@ class Orchestrator:
         self._bus.post(Event(kind=STEP_START, data={"index": idx, "action": action, "path": path}))
 
         if action == "READ":
-            ok = self._step_read(path)
+            ok, status = self._step_read(path)
         elif action == "WRITE":
             ok = self._step_write(path, step.get("content", ""))
+            status = "ok" if ok else "failed"
+        elif action == "DELETE":
+            ok = self._step_delete(path)
+            status = "ok" if ok else "failed"
         elif action == "VALIDATE":
             ok = self._step_validate(path)
+            status = "ok" if ok else "failed"
         elif action == "MCP":
             ok = self._step_mcp(step)
+            status = "ok" if ok else "failed"
         else:
             ok = True  # unreachable — validator enforces allowed actions
+            status = "ok"
 
-        status = "ok" if ok else "failed"
         self._bus.post(Event(kind=STEP_DONE, data={"index": idx, "action": action, "path": path, "status": status}))
         return ok
 
-    def _step_read(self, path: str) -> bool:
+    def _step_read(self, path: str) -> tuple[bool, str]:
+        """Return (continue_run, step_status).
+
+        A missing or non-file target is observational: the LLM often guesses
+        paths (e.g. config/config.json when the file is config.json). Skipping
+        lets later READs and the final summary still run. Sandbox / I/O errors
+        that are not absence still fail the run.
+        """
         self._bus.post(Event(kind=TOOL_CALL, data={"tool": "read_file", "path": path}))
         result = self._registry.dispatch(
             "read_file", {"path": path}, self._sandbox, "EXECUTION", self._budget
@@ -159,9 +176,11 @@ class Orchestrator:
             self._bus.post(Event(kind=CONTEXT_TRUNCATED, data={"path": path}))
         if not result.ok:
             self._bus.post(Event(kind=EXEC_STEP_FAILED, data={"action": "READ", "path": path, "reason": result.content}))
+            if is_absent_read(result.content):
+                return True, "skipped"
             self._state = self.FAILED
-            return False
-        return True
+            return False, "failed"
+        return True, "ok"
 
     def _step_write(self, path: str, content: str) -> bool:
         self._bus.post(Event(kind=TOOL_CALL, data={"tool": "write_file", "path": path}))
@@ -174,6 +193,21 @@ class Orchestrator:
             self._state = self.FAILED
             return False
         self._track_written(path)
+        return True
+
+    def _step_delete(self, path: str) -> bool:
+        self._bus.post(Event(kind=TOOL_CALL, data={"tool": "delete_file", "path": path}))
+        result = self._registry.dispatch(
+            "delete_file", {"path": path}, self._sandbox, "EXECUTION", self._budget
+        )
+        self._bus.post(Event(kind=TOOL_RESULT, data={"content": result.content}))
+        if not result.ok:
+            self._bus.post(Event(kind=EXEC_STEP_FAILED, data={"action": "DELETE", "path": path, "reason": result.content}))
+            self._state = self.FAILED
+            return False
+        posix = self._canonical_path(path)
+        if posix in self._written:
+            self._written.remove(posix)
         return True
 
     def _step_mcp(self, step: dict) -> bool:

@@ -17,7 +17,8 @@ from core.path_sandbox import PathSandbox
 from events.bus import EventBus
 from events.event_types import (
     Event, LLM_CALL_START, LLM_CALL_END, RUN_CANCELLED, REPAIR_ATTEMPT, ERROR,
-    CONTEXT_LAYERS_LOADED,
+    CONTEXT_LAYERS_LOADED, CONTEXT_ENV_DETECTED, REASONING_SUMMARY,
+    TOOL_CALL, TOOL_RESULT, EXEC_STEP_FAILED, STEP_START, STEP_DONE,
 )
 from llm.client import chat, LLMError, get_model_info, ModelInfo
 from llm.prompts import (
@@ -27,13 +28,12 @@ from llm.prompts import (
     PLAN_JSON_SCHEMA, response_format_for,
 )
 from logger.logger import py_logger
-from memory.manager import MemoryManager
 from orchestrator.orchestrator import Orchestrator
 from schema.parser import parse_response, ParseError
 from schema.validator import validate_response, ValidationError
+from sessions.manager import SessionMemoryStore, SessionStore, format_conversation
+from tools.read_file import is_absent_read
 from tools.registry import ToolRegistry
-
-WRITABLE_MEMORY = ["session.md", "state.json"]
 
 _SKIP_DIRS = {".venv", "__pycache__", ".git", "output", ".artemis_memory", ".idea"}
 _ARTEMISIGNORE = ".artemisignore"
@@ -42,8 +42,21 @@ _ARTEMISIGNORE = ".artemisignore"
 def run_agent(
     task: str, root: Path, cfg: ConfigSnapshot, bus: EventBus,
     cancel_event: "threading.Event | None" = None,
+    session_id: str | None = None,
+    session_store: "SessionStore | None" = None,
 ) -> bool:
-    """Execute the full agent pipeline (phases 0–4). Returns True on success."""
+    """Execute the full agent pipeline (phases 0–4). Returns True on success.
+
+    session_id/session_store back a session's freeform memory (see
+    sessions/manager.py). Callers that don't pass them (existing tests, ad-hoc
+    scripts) get a throwaway in-memory store — never touches the real
+    artemis.sqlite3 unless api/server.py explicitly wires it in.
+    """
+    if session_store is None:
+        session_store = SessionStore(db_path=":memory:")
+    if session_id is None:
+        session_id = session_store.create_session(project_root=str(root), task=task, model=cfg.model)
+    session_store.add_user_turn(session_id, task)
     import dataclasses as _dc
     cfg = _dc.replace(cfg, model=_resolve_model(task, cfg, bus, cancel_event))
 
@@ -93,7 +106,6 @@ def run_agent(
             f"  |  budget={cfg.read_file_budget_bytes:,} bytes"
         )
 
-    memory_dir    = root / ".artemis_memory"
     sandbox       = PathSandbox(root)
     budget        = ContextBudget(cfg.read_file_budget_bytes)
     mcp_servers   = list(cfg.mcp_servers)
@@ -106,10 +118,16 @@ def run_agent(
         mcp_call_timeout=cfg.mcp_call_timeout_seconds,
         read_cache=content_cache,
     )
-    memory        = MemoryManager(memory_dir=memory_dir, writable_files=WRITABLE_MEMORY)
+    # Freeform LLM-authored memory, scoped to this session (agent_sessions.memory_md)
+    # — replaces the old project-wide .artemis_memory/session.md file; see
+    # sessions/manager.py's SessionMemoryStore (same read_file/write_file interface).
+    memory        = SessionMemoryStore(session_store, session_id)
 
     layered_context   = _load_layered_context(task, root, cfg, memory, bus)
-    full_system_prefix = "\n\n".join(p for p in (layered_context, cfg.system_prefix) if p)
+    conversation      = _conversation_prefix(session_store, session_id, task)
+    full_system_prefix = "\n\n".join(
+        p for p in (layered_context, conversation, cfg.system_prefix) if p
+    )
 
     orch = Orchestrator(
         registry=registry,
@@ -195,7 +213,7 @@ def run_agent(
         plan_repair_attempt = 0
         while not orch.run_plan(plan_raw):
             if orch._state != Orchestrator.ABORTED:
-                # a real step failure, or cancellation — not repairable
+                # WRITE/DELETE/VALIDATE/MCP failure, non-skippable READ, or cancel — not a schema repair
                 py_logger.error(f"Execution FAILED — state: {orch._state}")
                 return False
             if plan_repair_attempt >= cfg.repair_retries:
@@ -229,13 +247,17 @@ def run_agent(
 
         # ── Phase 3: final summary ───────────────────────────────────────
         py_logger.info("Requesting final summary from LLM...")
-        events_log = _format_events(bus.all())
+        events_log = _digest_events_for_final(bus.all())
         if len(events_log) > cfg.events_compress_threshold:
             events_log = _compress_events(events_log, cfg, bus, cancel_event)
         # Hard cap: final prompt must not overflow context window
         events_log = _truncate_log(events_log, _FINAL_LOG_MAX_CHARS)
         final_raw  = _llm_with_retry(
-            final_messages(task, orch._written, events_log, enable_thinking=cfg.enable_thinking),
+            final_messages(
+                task, orch._written, events_log, context=context,
+                memory_update_needed=orch._memory_update_needed,
+                enable_thinking=cfg.enable_thinking,
+            ),
             cfg, bus, "final", cancel_event,
         )
         if final_raw is None:
@@ -261,6 +283,7 @@ def run_agent(
             repaired = _llm_with_retry(
                 final_repair_messages(
                     task, orch._written, events_log, final_raw, error_msg,
+                    context=context, memory_update_needed=orch._memory_update_needed,
                     enable_thinking=cfg.enable_thinking,
                 ),
                 cfg, bus, "final_repair", cancel_event,
@@ -565,8 +588,16 @@ def _supports_structured_output(cfg: ConfigSnapshot, model_info: "ModelInfo | No
     return bool(caps & _STRUCTURED_OUTPUT_MARKERS)
 
 
+def _conversation_prefix(store: SessionStore, session_id: str, task: str) -> str:
+    """Prior Q&A in this session, excluding the in-flight user turn."""
+    msgs = store.list_messages(session_id)
+    if msgs and msgs[-1]["role"] == "user" and msgs[-1]["content"] == task:
+        msgs = msgs[:-1]
+    return format_conversation(msgs)
+
+
 def _load_layered_context(
-    task: str, root: Path, cfg: ConfigSnapshot, memory: MemoryManager, bus: EventBus,
+    task: str, root: Path, cfg: ConfigSnapshot, memory, bus: EventBus,
 ) -> str:
     """Global + project canon + imported sources + prior-session memory +
     matching skills — see agent/context_layers.py. Empty string (no event)
@@ -588,6 +619,87 @@ def _load_layered_context(
 
 def _format_events(events: list) -> str:
     return "\n".join(f"[{e.kind}] {e.data}" for e in events)
+
+
+_SKIP_EVENT_KINDS = frozenset({
+    LLM_CALL_START, LLM_CALL_END, REASONING_SUMMARY,
+    CONTEXT_LAYERS_LOADED, CONTEXT_ENV_DETECTED, TOOL_CALL,
+    STEP_START,
+})
+_READ_EXCERPT_BUDGET = 6_000
+_READ_EXCERPT_MIN = 400
+
+
+def _digest_events_for_final(events: list) -> str:
+    """Compact log for the final LLM: successful READ excerpts first,
+    then guessed-path skips (not defects), then real errors.
+
+    Raw TOOL_RESULT dumps used to trigger a second LLM compress that
+    erased what was actually read.
+    """
+    last_call: dict = {}
+    lines: list[str] = []
+    excerpts: list[tuple[str, str]] = []
+    skipped: list[str] = []
+    seen_reads: set[str] = set()
+
+    for e in events:
+        if e.kind == TOOL_CALL:
+            last_call = e.data or {}
+            continue
+        if e.kind in _SKIP_EVENT_KINDS:
+            continue
+        if e.kind == TOOL_RESULT:
+            tool = last_call.get("tool") or ""
+            path = last_call.get("path") or last_call.get("server") or tool or "?"
+            content = str((e.data or {}).get("content") or "")
+            if tool == "read_file":
+                if path in seen_reads:
+                    continue
+                seen_reads.add(path)
+                if is_absent_read(content):
+                    skipped.append(path)
+                else:
+                    excerpts.append((path, content))
+            else:
+                snippet = content if len(content) <= 400 else content[:400] + "…"
+                lines.append(f"[{e.kind}] {tool} {path}: {snippet}")
+            continue
+        if e.kind == EXEC_STEP_FAILED:
+            data = e.data or {}
+            reason = str(data.get("reason") or "")
+            if data.get("action") == "READ" and is_absent_read(reason):
+                path = str(data.get("path") or "")
+                if path and path not in skipped:
+                    skipped.append(path)
+                continue
+            lines.append(f"[{e.kind}] {data}")
+            continue
+        if e.kind == STEP_DONE:
+            status = (e.data or {}).get("status")
+            if status in ("ok", "skipped"):
+                continue
+            lines.append(f"[{e.kind}] {e.data}")
+            continue
+        lines.append(f"[{e.kind}] {e.data}")
+
+    parts: list[str] = []
+    if excerpts:
+        per = max(_READ_EXCERPT_MIN, _READ_EXCERPT_BUDGET // len(excerpts))
+        blocks = []
+        for path, text in excerpts:
+            body = text if len(text) <= per else text[:per] + "\n… [truncated]"
+            blocks.append(f"### {path}\n{body}")
+        parts.append("## Files read\n" + "\n\n".join(blocks))
+    if skipped:
+        listed = "\n".join(f"- {p}" for p in skipped)
+        parts.append(
+            "## Skipped reads (guessed paths, not defects)\n" + listed
+        )
+    if lines:
+        parts.append("## Steps and errors\n" + "\n".join(lines))
+    digest = "\n\n".join(parts) if parts else "(no execution events)"
+    return _truncate_log(digest, _FINAL_LOG_MAX_CHARS)
 
 
 # ── Context-safe log handling ──────────────────────────────────────────────

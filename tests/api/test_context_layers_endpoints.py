@@ -10,7 +10,7 @@ def _isolate_config(tmp_path, monkeypatch):
     # Never let a test touch the real repo config.json.
     monkeypatch.setattr(server, "_config_mgr", ConfigManager(path=tmp_path / "config.json"))
     yield
-    server._run_state["status"] = "idle"
+    server._current_run["status"] = "idle"
 
 
 async def test_rescan_endpoint_updates_config(monkeypatch):
@@ -29,7 +29,7 @@ async def test_rescan_endpoint_updates_config(monkeypatch):
 
 
 async def test_rescan_rejects_during_active_run():
-    server._run_state["status"] = "running"
+    server._current_run["status"] = "running"
     with pytest.raises(HTTPException) as exc:
         await server.rescan_context_layers()
     assert exc.value.status_code == 409

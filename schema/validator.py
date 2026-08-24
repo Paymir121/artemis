@@ -1,6 +1,6 @@
 from schema.parser import ParseError
 
-ALLOWED_ACTIONS = {"READ", "WRITE", "VALIDATE", "MCP"}
+ALLOWED_ACTIONS = {"READ", "WRITE", "DELETE", "VALIDATE", "MCP"}
 
 
 class ValidationError(Exception):

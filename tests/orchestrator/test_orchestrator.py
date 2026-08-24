@@ -82,6 +82,19 @@ class TestRunPlan:
         assert kinds[-1] == STEP_DONE
         assert EXEC_STEP_FAILED not in kinds
 
+    def test_delete_step_calls_delete_file(self, orch_factory, recorded_events):
+        registry = FakeRegistry({
+            "delete_file": DispatchResult(content="deleted notes.txt", was_truncated=False, ok=True),
+        })
+        orch = orch_factory(registry)
+        orch._written = ["notes.txt"]
+        plan = _plan_raw([{"action": "DELETE", "path": "notes.txt"}])
+
+        assert orch.run_plan(plan) is True
+        assert orch._written == []
+        assert registry.calls[0][0] == "delete_file"
+        assert registry.calls[0][1]["path"] == "notes.txt"
+
     def test_write_py_file_triggers_compile_check(self, orch_factory, recorded_events):
         registry = FakeRegistry({
             "write_file": DispatchResult(content="", was_truncated=False, ok=True),
@@ -99,6 +112,64 @@ class TestRunPlan:
         assert orch.run_plan(plan) is True
         assert orch._written == ["a.py"]
         assert any(name == "compile_check" for name, _, _ in registry.calls)
+
+    def test_missing_read_is_skipped_and_later_steps_run(self, orch_factory, recorded_events):
+        registry = FakeRegistry({
+            "read_file": [
+                DispatchResult(content="file not found: config/config.json", was_truncated=False, ok=False),
+                DispatchResult(content="print(1)", was_truncated=False, ok=True),
+            ],
+        })
+        orch = orch_factory(registry)
+        plan = _plan_raw([
+            {"action": "READ", "path": "config/config.json"},
+            {"action": "READ", "path": "a.py"},
+        ])
+
+        assert orch.run_plan(plan) is True
+        assert orch._state == Orchestrator.EXECUTING
+        assert len(registry.calls) == 2
+
+        done = [e for e in recorded_events if e.kind == STEP_DONE]
+        assert done[0].data["status"] == "skipped"
+        assert done[1].data["status"] == "ok"
+        failed = [e for e in recorded_events if e.kind == EXEC_STEP_FAILED]
+        assert len(failed) == 1
+        assert failed[0].data["path"] == "config/config.json"
+
+    def test_missing_read_errno_message_is_skipped(self, orch_factory, recorded_events):
+        registry = FakeRegistry({
+            "read_file": DispatchResult(
+                content="[Errno 2] No such file or directory: 'C:\\\\dev\\\\artemis\\\\config\\\\config.json'",
+                was_truncated=False, ok=False,
+            ),
+        })
+        orch = orch_factory(registry)
+        plan = _plan_raw([{"action": "READ", "path": "config/config.json"}])
+
+        assert orch.run_plan(plan) is True
+        assert orch._state == Orchestrator.EXECUTING
+        done = [e for e in recorded_events if e.kind == STEP_DONE]
+        assert done[0].data["status"] == "skipped"
+
+    def test_read_sandbox_failure_stops_execution(self, orch_factory, recorded_events):
+        registry = FakeRegistry({
+            "read_file": DispatchResult(
+                content="Path '../secret' escapes project root",
+                was_truncated=False, ok=False,
+            ),
+        })
+        orch = orch_factory(registry)
+        plan = _plan_raw([
+            {"action": "READ", "path": "../secret"},
+            {"action": "READ", "path": "a.py"},
+        ])
+
+        assert orch.run_plan(plan) is False
+        assert orch._state == Orchestrator.FAILED
+        assert len(registry.calls) == 1
+        done = [e for e in recorded_events if e.kind == STEP_DONE]
+        assert done[0].data["status"] == "failed"
 
     def test_write_step_failure_stops_execution(self, orch_factory, recorded_events):
         registry = FakeRegistry({
@@ -218,6 +289,12 @@ class TestComplete:
         assert orch.run_plan(_plan_raw([], memory_update_needed=False)) is True
         assert orch.complete(_final_raw()) is True
         assert orch.complete(_final_raw()) is False
+
+    def test_plan_stores_memory_update_needed_flag(self, orch_factory):
+        orch = orch_factory(FakeRegistry({}))
+        assert orch._memory_update_needed is False
+        assert orch.run_plan(_plan_raw([], memory_update_needed=True)) is True
+        assert orch._memory_update_needed is True
 
     def test_memory_update_written_to_disk(self, orch_factory, tmp_root):
         orch = orch_factory(FakeRegistry({}))

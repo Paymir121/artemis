@@ -1,0 +1,1375 @@
+2026-08-25 00:00:06,095 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:00:06,106 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-16\test_canon_text_is_folded_into0\proj]
+2026-08-25 00:00:06,112 - INFO - Context ready: 76 chars
+2026-08-25 00:00:06,112 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:00:06,112 - INFO - Plan received (70 chars)
+2026-08-25 00:00:06,112 - INFO - Executing plan...
+2026-08-25 00:00:06,114 - INFO - Plan executed — files written: []
+2026-08-25 00:00:06,114 - INFO - Requesting final summary from LLM...
+2026-08-25 00:00:06,121 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:00:06,123 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-16\test_no_canon_present_means_no0\proj]
+2026-08-25 00:00:06,124 - INFO - Context ready: 76 chars
+2026-08-25 00:00:06,124 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:00:06,124 - INFO - Plan received (70 chars)
+2026-08-25 00:00:06,124 - INFO - Executing plan...
+2026-08-25 00:00:06,125 - INFO - Plan executed — files written: []
+2026-08-25 00:00:06,125 - INFO - Requesting final summary from LLM...
+2026-08-25 00:00:06,133 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:00:06,134 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-16\test_context_layers_disabled_s0\proj]
+2026-08-25 00:00:06,135 - INFO - Context ready: 76 chars
+2026-08-25 00:00:06,135 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:00:06,135 - INFO - Plan received (70 chars)
+2026-08-25 00:00:06,135 - INFO - Executing plan...
+2026-08-25 00:00:06,135 - INFO - Plan executed — files written: []
+2026-08-25 00:00:06,135 - INFO - Requesting final summary from LLM...
+2026-08-25 00:00:06,141 - WARNING - LLM error (attempt 1/3): boom
+2026-08-25 00:00:06,141 - WARNING - LLM error (attempt 2/3): boom
+2026-08-25 00:00:06,142 - WARNING - LLM error (attempt 3/3): boom
+2026-08-25 00:00:06,142 - ERROR - LLM failed after 3 attempts
+2026-08-25 00:00:06,144 - WARNING - LLM truncated (context window too small): Response truncated (finish_reason=length) — context window too small
+2026-08-25 00:00:06,146 - WARNING - Run cancelled before LLM call (phase=plan)
+2026-08-25 00:00:06,148 - INFO - Routing: auto classified=easy → model=easy-model
+2026-08-25 00:00:06,153 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:00:06,156 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-16\test_plan_repair_recovers_from0\proj]
+2026-08-25 00:00:06,157 - INFO - Context ready: 76 chars
+2026-08-25 00:00:06,157 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:00:06,157 - INFO - Plan received (102 chars)
+2026-08-25 00:00:06,157 - INFO - Executing plan...
+2026-08-25 00:00:06,157 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'VALIDATE', 'READ', 'WRITE', 'MCP'}
+2026-08-25 00:00:06,158 - INFO - Plan executed — files written: []
+2026-08-25 00:00:06,158 - INFO - Requesting final summary from LLM...
+2026-08-25 00:00:06,164 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:00:06,165 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-16\test_final_repair_recovers_fro0\proj]
+2026-08-25 00:00:06,166 - INFO - Context ready: 76 chars
+2026-08-25 00:00:06,167 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:00:06,167 - INFO - Plan received (70 chars)
+2026-08-25 00:00:06,167 - INFO - Executing plan...
+2026-08-25 00:00:06,167 - INFO - Plan executed — files written: []
+2026-08-25 00:00:06,167 - INFO - Requesting final summary from LLM...
+2026-08-25 00:00:06,173 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:00:06,175 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-16\test_plan_repair_is_bounded_no0\proj]
+2026-08-25 00:00:06,176 - INFO - Context ready: 76 chars
+2026-08-25 00:00:06,176 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:00:06,176 - INFO - Plan received (102 chars)
+2026-08-25 00:00:06,176 - INFO - Executing plan...
+2026-08-25 00:00:06,176 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'VALIDATE', 'READ', 'WRITE', 'MCP'}
+2026-08-25 00:00:06,177 - ERROR - Plan repair exhausted after 1 attempt(s)
+2026-08-25 00:06:06,700 - WARNING - RUN CANCEL requested
+2026-08-25 00:06:06,702 - WARNING - RUN CANCEL requested
+2026-08-25 00:06:06,711 - INFO - Context layers rescanned: ['c.md', 's']
+2026-08-25 00:06:07,157 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:07,161 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-17\test_canon_text_is_folded_into0\proj]
+2026-08-25 00:06:07,163 - INFO - Context ready: 76 chars
+2026-08-25 00:06:07,163 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:07,163 - INFO - Plan received (70 chars)
+2026-08-25 00:06:07,163 - INFO - Executing plan...
+2026-08-25 00:06:07,163 - INFO - Plan executed — files written: []
+2026-08-25 00:06:07,163 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:07,163 - INFO - Final received (131 chars)
+2026-08-25 00:06:07,163 - INFO - Completing session...
+2026-08-25 00:06:07,163 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:07,169 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:07,171 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-17\test_no_canon_present_means_no0\proj]
+2026-08-25 00:06:07,172 - INFO - Context ready: 76 chars
+2026-08-25 00:06:07,172 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:07,173 - INFO - Plan received (70 chars)
+2026-08-25 00:06:07,173 - INFO - Executing plan...
+2026-08-25 00:06:07,173 - INFO - Plan executed — files written: []
+2026-08-25 00:06:07,173 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:07,173 - INFO - Final received (131 chars)
+2026-08-25 00:06:07,173 - INFO - Completing session...
+2026-08-25 00:06:07,173 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:07,179 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:07,180 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-17\test_context_layers_disabled_s0\proj]
+2026-08-25 00:06:07,181 - INFO - Context ready: 76 chars
+2026-08-25 00:06:07,181 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:07,182 - INFO - Plan received (70 chars)
+2026-08-25 00:06:07,182 - INFO - Executing plan...
+2026-08-25 00:06:07,182 - INFO - Plan executed — files written: []
+2026-08-25 00:06:07,182 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:07,182 - INFO - Final received (131 chars)
+2026-08-25 00:06:07,182 - INFO - Completing session...
+2026-08-25 00:06:07,182 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:07,204 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:07,206 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-17\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:06:07,207 - INFO - Context ready: 76 chars
+2026-08-25 00:06:07,207 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:07,208 - INFO - Plan received (69 chars)
+2026-08-25 00:06:07,208 - INFO - Executing plan...
+2026-08-25 00:06:07,208 - INFO - Plan executed — files written: []
+2026-08-25 00:06:07,208 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:07,208 - INFO - Final received (166 chars)
+2026-08-25 00:06:07,208 - INFO - Completing session...
+2026-08-25 00:06:07,211 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:07,212 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:07,214 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-17\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:06:07,214 - INFO - Context ready: 76 chars
+2026-08-25 00:06:07,214 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:07,214 - INFO - Plan received (69 chars)
+2026-08-25 00:06:07,214 - INFO - Executing plan...
+2026-08-25 00:06:07,214 - INFO - Plan executed — files written: []
+2026-08-25 00:06:07,214 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:07,214 - INFO - Final received (166 chars)
+2026-08-25 00:06:07,214 - INFO - Completing session...
+2026-08-25 00:06:07,215 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:07,221 - WARNING - LLM error (attempt 1/3): boom
+2026-08-25 00:06:07,221 - WARNING - LLM error (attempt 2/3): boom
+2026-08-25 00:06:07,221 - WARNING - LLM error (attempt 3/3): boom
+2026-08-25 00:06:07,221 - ERROR - LLM failed after 3 attempts
+2026-08-25 00:06:07,224 - WARNING - LLM truncated (context window too small): Response truncated (finish_reason=length) — context window too small
+2026-08-25 00:06:07,226 - WARNING - Run cancelled before LLM call (phase=plan)
+2026-08-25 00:06:07,229 - INFO - Routing: auto classified=easy → model=easy-model
+2026-08-25 00:06:07,234 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:07,237 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-17\test_plan_repair_recovers_from0\proj]
+2026-08-25 00:06:07,238 - INFO - Context ready: 76 chars
+2026-08-25 00:06:07,238 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:07,239 - INFO - Plan received (102 chars)
+2026-08-25 00:06:07,239 - INFO - Executing plan...
+2026-08-25 00:06:07,239 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'VALIDATE', 'WRITE', 'MCP', 'READ'}
+2026-08-25 00:06:07,239 - INFO - Plan executed — files written: []
+2026-08-25 00:06:07,239 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:07,239 - INFO - Final received (131 chars)
+2026-08-25 00:06:07,239 - INFO - Completing session...
+2026-08-25 00:06:07,239 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:07,246 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:07,248 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-17\test_final_repair_recovers_fro0\proj]
+2026-08-25 00:06:07,250 - INFO - Context ready: 76 chars
+2026-08-25 00:06:07,250 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:07,250 - INFO - Plan received (70 chars)
+2026-08-25 00:06:07,250 - INFO - Executing plan...
+2026-08-25 00:06:07,250 - INFO - Plan executed — files written: []
+2026-08-25 00:06:07,251 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:07,251 - INFO - Final received (142 chars)
+2026-08-25 00:06:07,251 - INFO - Completing session...
+2026-08-25 00:06:07,251 - WARNING - Final repair attempt 1/1: final.data.files_written does not reflect actual execution — declared but not written: ['ghost.txt']
+2026-08-25 00:06:07,251 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:07,258 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:07,260 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-17\test_plan_repair_is_bounded_no0\proj]
+2026-08-25 00:06:07,261 - INFO - Context ready: 76 chars
+2026-08-25 00:06:07,261 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:07,262 - INFO - Plan received (102 chars)
+2026-08-25 00:06:07,262 - INFO - Executing plan...
+2026-08-25 00:06:07,262 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'VALIDATE', 'WRITE', 'MCP', 'READ'}
+2026-08-25 00:06:07,262 - ERROR - Plan repair exhausted after 1 attempt(s)
+2026-08-25 00:06:23,181 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:23,186 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-18\test_canon_text_is_folded_into0\proj]
+2026-08-25 00:06:23,187 - INFO - Context ready: 76 chars
+2026-08-25 00:06:23,187 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:23,187 - INFO - Plan received (70 chars)
+2026-08-25 00:06:23,187 - INFO - Executing plan...
+2026-08-25 00:06:23,187 - INFO - Plan executed — files written: []
+2026-08-25 00:06:23,188 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:23,188 - INFO - Final received (131 chars)
+2026-08-25 00:06:23,188 - INFO - Completing session...
+2026-08-25 00:06:23,188 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:23,193 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:23,196 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-18\test_no_canon_present_means_no0\proj]
+2026-08-25 00:06:23,197 - INFO - Context ready: 76 chars
+2026-08-25 00:06:23,197 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:23,197 - INFO - Plan received (70 chars)
+2026-08-25 00:06:23,197 - INFO - Executing plan...
+2026-08-25 00:06:23,197 - INFO - Plan executed — files written: []
+2026-08-25 00:06:23,197 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:23,197 - INFO - Final received (131 chars)
+2026-08-25 00:06:23,197 - INFO - Completing session...
+2026-08-25 00:06:23,197 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:23,204 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:23,205 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-18\test_context_layers_disabled_s0\proj]
+2026-08-25 00:06:23,206 - INFO - Context ready: 76 chars
+2026-08-25 00:06:23,206 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:23,206 - INFO - Plan received (70 chars)
+2026-08-25 00:06:23,206 - INFO - Executing plan...
+2026-08-25 00:06:23,206 - INFO - Plan executed — files written: []
+2026-08-25 00:06:23,206 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:23,206 - INFO - Final received (131 chars)
+2026-08-25 00:06:23,207 - INFO - Completing session...
+2026-08-25 00:06:23,207 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:23,221 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:23,223 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-18\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:06:23,225 - INFO - Context ready: 76 chars
+2026-08-25 00:06:23,225 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:23,225 - INFO - Plan received (69 chars)
+2026-08-25 00:06:23,225 - INFO - Executing plan...
+2026-08-25 00:06:23,225 - INFO - Plan executed — files written: []
+2026-08-25 00:06:23,225 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:23,225 - INFO - Final received (166 chars)
+2026-08-25 00:06:23,225 - INFO - Completing session...
+2026-08-25 00:06:23,229 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:23,230 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:23,231 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-18\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:06:23,232 - INFO - Context ready: 76 chars
+2026-08-25 00:06:23,232 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:23,232 - INFO - Plan received (69 chars)
+2026-08-25 00:06:23,232 - INFO - Executing plan...
+2026-08-25 00:06:23,232 - INFO - Plan executed — files written: []
+2026-08-25 00:06:23,232 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:23,232 - INFO - Final received (166 chars)
+2026-08-25 00:06:23,232 - INFO - Completing session...
+2026-08-25 00:06:23,233 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:23,238 - WARNING - LLM error (attempt 1/3): boom
+2026-08-25 00:06:23,238 - WARNING - LLM error (attempt 2/3): boom
+2026-08-25 00:06:23,238 - WARNING - LLM error (attempt 3/3): boom
+2026-08-25 00:06:23,238 - ERROR - LLM failed after 3 attempts
+2026-08-25 00:06:23,241 - WARNING - LLM truncated (context window too small): Response truncated (finish_reason=length) — context window too small
+2026-08-25 00:06:23,243 - WARNING - Run cancelled before LLM call (phase=plan)
+2026-08-25 00:06:23,245 - INFO - Routing: auto classified=easy → model=easy-model
+2026-08-25 00:06:23,251 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:23,253 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-18\test_plan_repair_recovers_from0\proj]
+2026-08-25 00:06:23,254 - INFO - Context ready: 76 chars
+2026-08-25 00:06:23,254 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:23,255 - INFO - Plan received (102 chars)
+2026-08-25 00:06:23,255 - INFO - Executing plan...
+2026-08-25 00:06:23,255 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'VALIDATE', 'READ', 'WRITE', 'MCP'}
+2026-08-25 00:06:23,255 - INFO - Plan executed — files written: []
+2026-08-25 00:06:23,255 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:23,255 - INFO - Final received (131 chars)
+2026-08-25 00:06:23,255 - INFO - Completing session...
+2026-08-25 00:06:23,255 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:23,263 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:23,265 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-18\test_final_repair_recovers_fro0\proj]
+2026-08-25 00:06:23,266 - INFO - Context ready: 76 chars
+2026-08-25 00:06:23,266 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:23,267 - INFO - Plan received (70 chars)
+2026-08-25 00:06:23,267 - INFO - Executing plan...
+2026-08-25 00:06:23,267 - INFO - Plan executed — files written: []
+2026-08-25 00:06:23,267 - INFO - Requesting final summary from LLM...
+2026-08-25 00:06:23,267 - INFO - Final received (142 chars)
+2026-08-25 00:06:23,267 - INFO - Completing session...
+2026-08-25 00:06:23,267 - WARNING - Final repair attempt 1/1: final.data.files_written does not reflect actual execution — declared but not written: ['ghost.txt']
+2026-08-25 00:06:23,267 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:06:23,274 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:06:23,276 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-18\test_plan_repair_is_bounded_no0\proj]
+2026-08-25 00:06:23,277 - INFO - Context ready: 76 chars
+2026-08-25 00:06:23,277 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:06:23,277 - INFO - Plan received (102 chars)
+2026-08-25 00:06:23,277 - INFO - Executing plan...
+2026-08-25 00:06:23,278 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'VALIDATE', 'READ', 'WRITE', 'MCP'}
+2026-08-25 00:06:23,278 - ERROR - Plan repair exhausted after 1 attempt(s)
+2026-08-25 00:06:23,292 - WARNING - RUN CANCEL requested
+2026-08-25 00:06:23,294 - WARNING - RUN CANCEL requested
+2026-08-25 00:06:23,299 - INFO - Context layers rescanned: ['c.md', 's']
+2026-08-25 00:06:23,698 - WARNING - config.json at C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-18\test_load_snapshot_corrupt_jso0\config.json is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)) — using defaults
+2026-08-25 00:10:12,145 - INFO - RUN START — task='что за проект'  root=C:\dev\artemis  model=qwen/qwen3.5-9b  session=20260824-201012-a4bf94  thinking=off
+2026-08-25 00:10:14,226 - INFO - MODEL  qwen/qwen3.5-9b  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:10:14,259 - INFO - [CONTEXT_LAYERS_LOADED] {'canon_sources': ['C:\\Users\\Paymi\\.claude\\CLAUDE.md'], 'skills_selected': [], 'total_bytes': 3466}
+2026-08-25 00:10:15,054 - INFO - Project has 118 files  [root=C:\dev\artemis]
+2026-08-25 00:10:15,054 - INFO - Large project — running file selection phase...
+2026-08-25 00:10:15,055 - INFO - [LLM_CALL_START] {'phase': 'file_request', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:10:19,152 - INFO - [LLM_CALL_END] {'phase': 'file_request', 'attempt': 1, 'ok': True, 'duration_ms': 4096}
+2026-08-25 00:10:19,153 - INFO - Selected 3 files: ['C:/dev/artemis/README.md', 'C:/dev/artemis/ARCHITECTURE.md', 'C:/dev/artemis/.ai/router.md']
+2026-08-25 00:10:19,155 - INFO - Context ready: 4672 chars
+2026-08-25 00:10:19,155 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:10:19,155 - INFO - [LLM_CALL_START] {'phase': 'plan', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:10:23,990 - INFO - [LLM_CALL_END] {'phase': 'plan', 'attempt': 1, 'ok': True, 'duration_ms': 4834}
+2026-08-25 00:10:23,990 - INFO - Plan received (114 chars)
+2026-08-25 00:10:23,991 - INFO - Executing plan...
+2026-08-25 00:10:23,991 - INFO - [REASONING_SUMMARY] {'response_type': 'plan'}
+2026-08-25 00:10:23,991 - INFO - Plan executed — files written: []
+2026-08-25 00:10:23,992 - INFO - Requesting final summary from LLM...
+2026-08-25 00:10:23,992 - INFO - [LLM_CALL_START] {'phase': 'final', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:10:30,478 - INFO - [LLM_CALL_END] {'phase': 'final', 'attempt': 1, 'ok': True, 'duration_ms': 6486}
+2026-08-25 00:10:30,479 - INFO - Final received (549 chars)
+2026-08-25 00:10:30,479 - INFO - Completing session...
+2026-08-25 00:10:30,480 - INFO - [REASONING_SUMMARY] {'response_type': 'final'}
+2026-08-25 00:10:30,480 - INFO - [SESSION_END] {'summary': 'Artemis — это LLM-агент для кодогенерации с веб-интерфейсом на FastAPI, работающий в песочнице и поддерживающий большие проекты (170k+ строк). Архитектура включает фазы запроса файлов, планирования через LLM и выполнения шагов (READ/WRITE/VALIDATE) с использованием MCP-инструментов. Система использует SQLAlchemy для сессий, контекстную компрессию и маршрутизацию моделей по сложности задач.', 'files_written': []}
+2026-08-25 00:10:30,480 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:10:30,481 - SUCCESS - RUN COMPLETE — succeeded
+2026-08-25 00:10:43,501 - INFO - RUN START — task='что он может'  root=C:\dev\artemis  model=qwen/qwen3.5-9b  session=20260824-201012-a4bf94  thinking=off
+2026-08-25 00:10:45,532 - INFO - MODEL  qwen/qwen3.5-9b  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:10:45,537 - INFO - [CONTEXT_LAYERS_LOADED] {'canon_sources': ['C:\\Users\\Paymi\\.claude\\CLAUDE.md'], 'skills_selected': [], 'total_bytes': 3466}
+2026-08-25 00:10:46,250 - INFO - Project has 118 files  [root=C:\dev\artemis]
+2026-08-25 00:10:46,251 - INFO - Large project — running file selection phase...
+2026-08-25 00:10:46,252 - INFO - [LLM_CALL_START] {'phase': 'file_request', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:10:50,441 - INFO - [LLM_CALL_END] {'phase': 'file_request', 'attempt': 1, 'ok': True, 'duration_ms': 4188}
+2026-08-25 00:10:50,443 - INFO - Selected 4 files: ['C:/dev/artemis/README.md', 'C:/dev/artemis/ARCHITECTURE.md', 'C:/dev/artemis/.ai/router.md', 'C:/dev/artemis/docs/USER_INSTRUCTIONS.md']
+2026-08-25 00:10:50,445 - INFO - Context ready: 6230 chars
+2026-08-25 00:10:50,445 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:10:50,445 - INFO - [LLM_CALL_START] {'phase': 'plan', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:10:55,304 - INFO - [LLM_CALL_END] {'phase': 'plan', 'attempt': 1, 'ok': True, 'duration_ms': 4858}
+2026-08-25 00:10:55,304 - INFO - Plan received (114 chars)
+2026-08-25 00:10:55,304 - INFO - Executing plan...
+2026-08-25 00:10:55,305 - INFO - [REASONING_SUMMARY] {'response_type': 'plan'}
+2026-08-25 00:10:55,305 - INFO - Plan executed — files written: []
+2026-08-25 00:10:55,305 - INFO - Requesting final summary from LLM...
+2026-08-25 00:10:55,306 - INFO - [LLM_CALL_START] {'phase': 'final', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:11:01,828 - INFO - [LLM_CALL_END] {'phase': 'final', 'attempt': 1, 'ok': True, 'duration_ms': 6522}
+2026-08-25 00:11:01,829 - INFO - Final received (559 chars)
+2026-08-25 00:11:01,829 - INFO - Completing session...
+2026-08-25 00:11:01,829 - INFO - [REASONING_SUMMARY] {'response_type': 'final'}
+2026-08-25 00:11:01,830 - INFO - [SESSION_END] {'summary': 'Artemis — это LLM-агент для кодогенерации с веб-интерфейсом на FastAPI, работающий в изолированном песочнице. Он поддерживает проекты до 170k+ строк кода, использует маршрутизацию моделей по сложности задач, контекстную компрессию и интеграцию MCP-инструментов. Процесс включает фазы запроса файлов, планирования шагов (READ/WRITE/VALIDATE) и выполнения в безопасной среде с атомарными записями файлов.', 'files_written': []}
+2026-08-25 00:11:01,830 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:11:01,831 - SUCCESS - RUN COMPLETE — succeeded
+2026-08-25 00:11:09,241 - INFO - BENCHMARK qwen/qwen3.5-9b  45.7 tok/s gen  ttft=2.4s
+2026-08-25 00:11:09,245 - INFO - BENCHMARK lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  45.7 tok/s gen  ttft=2.4s
+2026-08-25 00:17:28,070 - INFO - BENCHMARK qwen/qwen3.5-9b  51.2 tok/s gen  ttft=2.477s
+2026-08-25 00:18:00,808 - INFO - BENCHMARK qwen/qwen3.5-9b  45.7 tok/s gen  ttft=2.4s
+2026-08-25 00:18:00,812 - INFO - BENCHMARK lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  45.7 tok/s gen  ttft=2.4s
+2026-08-25 00:18:00,828 - WARNING - RUN CANCEL requested
+2026-08-25 00:18:00,829 - WARNING - RUN CANCEL requested
+2026-08-25 00:18:00,833 - INFO - Context layers rescanned: ['c.md', 's']
+2026-08-25 00:18:01,391 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:01,399 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-20\test_canon_text_is_folded_into0\proj]
+2026-08-25 00:18:01,406 - INFO - Context ready: 76 chars
+2026-08-25 00:18:01,407 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:01,407 - INFO - Plan received (70 chars)
+2026-08-25 00:18:01,407 - INFO - Executing plan...
+2026-08-25 00:18:01,407 - INFO - Plan executed — files written: []
+2026-08-25 00:18:01,407 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:01,407 - INFO - Final received (131 chars)
+2026-08-25 00:18:01,407 - INFO - Completing session...
+2026-08-25 00:18:01,408 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:01,416 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:01,418 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-20\test_no_canon_present_means_no0\proj]
+2026-08-25 00:18:01,419 - INFO - Context ready: 76 chars
+2026-08-25 00:18:01,419 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:01,419 - INFO - Plan received (70 chars)
+2026-08-25 00:18:01,419 - INFO - Executing plan...
+2026-08-25 00:18:01,419 - INFO - Plan executed — files written: []
+2026-08-25 00:18:01,419 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:01,419 - INFO - Final received (131 chars)
+2026-08-25 00:18:01,420 - INFO - Completing session...
+2026-08-25 00:18:01,420 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:01,428 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:01,429 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-20\test_context_layers_disabled_s0\proj]
+2026-08-25 00:18:01,430 - INFO - Context ready: 76 chars
+2026-08-25 00:18:01,430 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:01,430 - INFO - Plan received (70 chars)
+2026-08-25 00:18:01,430 - INFO - Executing plan...
+2026-08-25 00:18:01,430 - INFO - Plan executed — files written: []
+2026-08-25 00:18:01,430 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:01,431 - INFO - Final received (131 chars)
+2026-08-25 00:18:01,431 - INFO - Completing session...
+2026-08-25 00:18:01,431 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:01,453 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:01,455 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-20\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:18:01,456 - INFO - Context ready: 76 chars
+2026-08-25 00:18:01,457 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:01,457 - INFO - Plan received (69 chars)
+2026-08-25 00:18:01,457 - INFO - Executing plan...
+2026-08-25 00:18:01,457 - INFO - Plan executed — files written: []
+2026-08-25 00:18:01,457 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:01,457 - INFO - Final received (166 chars)
+2026-08-25 00:18:01,457 - INFO - Completing session...
+2026-08-25 00:18:01,461 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:01,466 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:01,468 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-20\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:18:01,469 - INFO - Context ready: 76 chars
+2026-08-25 00:18:01,469 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:01,469 - INFO - Plan received (69 chars)
+2026-08-25 00:18:01,469 - INFO - Executing plan...
+2026-08-25 00:18:01,469 - INFO - Plan executed — files written: []
+2026-08-25 00:18:01,469 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:01,469 - INFO - Final received (166 chars)
+2026-08-25 00:18:01,469 - INFO - Completing session...
+2026-08-25 00:18:01,470 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:01,493 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:01,495 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-20\test_second_run_sees_prior_con0\proj]
+2026-08-25 00:18:01,496 - INFO - Context ready: 76 chars
+2026-08-25 00:18:01,496 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:01,496 - INFO - Plan received (70 chars)
+2026-08-25 00:18:01,496 - INFO - Executing plan...
+2026-08-25 00:18:01,496 - INFO - Plan executed — files written: []
+2026-08-25 00:18:01,496 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:01,496 - INFO - Final received (131 chars)
+2026-08-25 00:18:01,496 - INFO - Completing session...
+2026-08-25 00:18:01,497 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:01,503 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:01,505 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-20\test_second_run_sees_prior_con0\proj]
+2026-08-25 00:18:01,505 - INFO - Context ready: 76 chars
+2026-08-25 00:18:01,505 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:01,506 - INFO - Plan received (70 chars)
+2026-08-25 00:18:01,506 - INFO - Executing plan...
+2026-08-25 00:18:01,506 - INFO - Plan executed — files written: []
+2026-08-25 00:18:01,506 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:01,506 - INFO - Final received (131 chars)
+2026-08-25 00:18:01,506 - INFO - Completing session...
+2026-08-25 00:18:01,506 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:01,511 - WARNING - LLM error (attempt 1/3): boom
+2026-08-25 00:18:01,511 - WARNING - LLM error (attempt 2/3): boom
+2026-08-25 00:18:01,512 - WARNING - LLM error (attempt 3/3): boom
+2026-08-25 00:18:01,512 - ERROR - LLM failed after 3 attempts
+2026-08-25 00:18:01,514 - WARNING - LLM truncated (context window too small): Response truncated (finish_reason=length) — context window too small
+2026-08-25 00:18:01,516 - WARNING - Run cancelled before LLM call (phase=plan)
+2026-08-25 00:18:01,518 - INFO - Routing: auto classified=easy → model=easy-model
+2026-08-25 00:18:01,526 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:01,529 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-20\test_plan_repair_recovers_from0\proj]
+2026-08-25 00:18:01,530 - INFO - Context ready: 76 chars
+2026-08-25 00:18:01,530 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:01,530 - INFO - Plan received (102 chars)
+2026-08-25 00:18:01,530 - INFO - Executing plan...
+2026-08-25 00:18:01,530 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'VALIDATE', 'WRITE', 'MCP', 'READ'}
+2026-08-25 00:18:01,530 - INFO - Plan executed — files written: []
+2026-08-25 00:18:01,530 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:01,530 - INFO - Final received (131 chars)
+2026-08-25 00:18:01,531 - INFO - Completing session...
+2026-08-25 00:18:01,531 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:01,537 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:01,539 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-20\test_final_repair_recovers_fro0\proj]
+2026-08-25 00:18:01,540 - INFO - Context ready: 76 chars
+2026-08-25 00:18:01,540 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:01,540 - INFO - Plan received (70 chars)
+2026-08-25 00:18:01,540 - INFO - Executing plan...
+2026-08-25 00:18:01,540 - INFO - Plan executed — files written: []
+2026-08-25 00:18:01,540 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:01,540 - INFO - Final received (142 chars)
+2026-08-25 00:18:01,540 - INFO - Completing session...
+2026-08-25 00:18:01,541 - WARNING - Final repair attempt 1/1: final.data.files_written does not reflect actual execution — declared but not written: ['ghost.txt']
+2026-08-25 00:18:01,541 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:01,547 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:01,549 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-20\test_plan_repair_is_bounded_no0\proj]
+2026-08-25 00:18:01,550 - INFO - Context ready: 76 chars
+2026-08-25 00:18:01,550 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:01,550 - INFO - Plan received (102 chars)
+2026-08-25 00:18:01,550 - INFO - Executing plan...
+2026-08-25 00:18:01,550 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'VALIDATE', 'WRITE', 'MCP', 'READ'}
+2026-08-25 00:18:01,550 - ERROR - Plan repair exhausted after 1 attempt(s)
+2026-08-25 00:18:03,986 - INFO - BENCHMARK qwen/qwen3.5-9b  52.04 tok/s gen  ttft=2.411s
+2026-08-25 00:18:16,441 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:16,444 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-21\test_canon_text_is_folded_into0\proj]
+2026-08-25 00:18:16,445 - INFO - Context ready: 76 chars
+2026-08-25 00:18:16,446 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:16,446 - INFO - Plan received (70 chars)
+2026-08-25 00:18:16,446 - INFO - Executing plan...
+2026-08-25 00:18:16,446 - INFO - Plan executed — files written: []
+2026-08-25 00:18:16,446 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:16,446 - INFO - Final received (131 chars)
+2026-08-25 00:18:16,446 - INFO - Completing session...
+2026-08-25 00:18:16,446 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:16,453 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:16,455 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-21\test_no_canon_present_means_no0\proj]
+2026-08-25 00:18:16,456 - INFO - Context ready: 76 chars
+2026-08-25 00:18:16,456 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:16,456 - INFO - Plan received (70 chars)
+2026-08-25 00:18:16,456 - INFO - Executing plan...
+2026-08-25 00:18:16,456 - INFO - Plan executed — files written: []
+2026-08-25 00:18:16,456 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:16,456 - INFO - Final received (131 chars)
+2026-08-25 00:18:16,456 - INFO - Completing session...
+2026-08-25 00:18:16,456 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:16,465 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:16,466 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-21\test_context_layers_disabled_s0\proj]
+2026-08-25 00:18:16,467 - INFO - Context ready: 76 chars
+2026-08-25 00:18:16,467 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:16,467 - INFO - Plan received (70 chars)
+2026-08-25 00:18:16,468 - INFO - Executing plan...
+2026-08-25 00:18:16,468 - INFO - Plan executed — files written: []
+2026-08-25 00:18:16,468 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:16,468 - INFO - Final received (131 chars)
+2026-08-25 00:18:16,468 - INFO - Completing session...
+2026-08-25 00:18:16,468 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:16,492 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:16,494 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-21\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:18:16,495 - INFO - Context ready: 76 chars
+2026-08-25 00:18:16,495 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:16,496 - INFO - Plan received (69 chars)
+2026-08-25 00:18:16,496 - INFO - Executing plan...
+2026-08-25 00:18:16,496 - INFO - Plan executed — files written: []
+2026-08-25 00:18:16,496 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:16,496 - INFO - Final received (166 chars)
+2026-08-25 00:18:16,496 - INFO - Completing session...
+2026-08-25 00:18:16,500 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:16,504 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:16,506 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-21\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:18:16,506 - INFO - Context ready: 76 chars
+2026-08-25 00:18:16,506 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:16,506 - INFO - Plan received (69 chars)
+2026-08-25 00:18:16,506 - INFO - Executing plan...
+2026-08-25 00:18:16,506 - INFO - Plan executed — files written: []
+2026-08-25 00:18:16,506 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:16,507 - INFO - Final received (166 chars)
+2026-08-25 00:18:16,507 - INFO - Completing session...
+2026-08-25 00:18:16,507 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:16,533 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:16,535 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-21\test_second_run_sees_prior_con0\proj]
+2026-08-25 00:18:16,536 - INFO - Context ready: 76 chars
+2026-08-25 00:18:16,536 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:16,536 - INFO - Plan received (70 chars)
+2026-08-25 00:18:16,536 - INFO - Executing plan...
+2026-08-25 00:18:16,536 - INFO - Plan executed — files written: []
+2026-08-25 00:18:16,536 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:16,536 - INFO - Final received (131 chars)
+2026-08-25 00:18:16,536 - INFO - Completing session...
+2026-08-25 00:18:16,536 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:16,543 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:16,545 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-21\test_second_run_sees_prior_con0\proj]
+2026-08-25 00:18:16,545 - INFO - Context ready: 76 chars
+2026-08-25 00:18:16,545 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:16,545 - INFO - Plan received (70 chars)
+2026-08-25 00:18:16,545 - INFO - Executing plan...
+2026-08-25 00:18:16,545 - INFO - Plan executed — files written: []
+2026-08-25 00:18:16,546 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:16,546 - INFO - Final received (131 chars)
+2026-08-25 00:18:16,546 - INFO - Completing session...
+2026-08-25 00:18:16,546 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:16,551 - WARNING - LLM error (attempt 1/3): boom
+2026-08-25 00:18:16,551 - WARNING - LLM error (attempt 2/3): boom
+2026-08-25 00:18:16,551 - WARNING - LLM error (attempt 3/3): boom
+2026-08-25 00:18:16,551 - ERROR - LLM failed after 3 attempts
+2026-08-25 00:18:16,553 - WARNING - LLM truncated (context window too small): Response truncated (finish_reason=length) — context window too small
+2026-08-25 00:18:16,555 - WARNING - Run cancelled before LLM call (phase=plan)
+2026-08-25 00:18:16,558 - INFO - Routing: auto classified=easy → model=easy-model
+2026-08-25 00:18:16,565 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:16,566 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-21\test_plan_repair_recovers_from0\proj]
+2026-08-25 00:18:16,567 - INFO - Context ready: 76 chars
+2026-08-25 00:18:16,567 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:16,568 - INFO - Plan received (102 chars)
+2026-08-25 00:18:16,568 - INFO - Executing plan...
+2026-08-25 00:18:16,568 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'VALIDATE', 'MCP', 'WRITE', 'READ'}
+2026-08-25 00:18:16,568 - INFO - Plan executed — files written: []
+2026-08-25 00:18:16,568 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:16,568 - INFO - Final received (131 chars)
+2026-08-25 00:18:16,568 - INFO - Completing session...
+2026-08-25 00:18:16,568 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:16,575 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:16,576 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-21\test_final_repair_recovers_fro0\proj]
+2026-08-25 00:18:16,578 - INFO - Context ready: 76 chars
+2026-08-25 00:18:16,578 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:16,578 - INFO - Plan received (70 chars)
+2026-08-25 00:18:16,578 - INFO - Executing plan...
+2026-08-25 00:18:16,578 - INFO - Plan executed — files written: []
+2026-08-25 00:18:16,578 - INFO - Requesting final summary from LLM...
+2026-08-25 00:18:16,578 - INFO - Final received (142 chars)
+2026-08-25 00:18:16,578 - INFO - Completing session...
+2026-08-25 00:18:16,578 - WARNING - Final repair attempt 1/1: final.data.files_written does not reflect actual execution — declared but not written: ['ghost.txt']
+2026-08-25 00:18:16,578 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:18:16,586 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:18:16,587 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-21\test_plan_repair_is_bounded_no0\proj]
+2026-08-25 00:18:16,589 - INFO - Context ready: 76 chars
+2026-08-25 00:18:16,589 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:18:16,589 - INFO - Plan received (102 chars)
+2026-08-25 00:18:16,589 - INFO - Executing plan...
+2026-08-25 00:18:16,589 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'VALIDATE', 'MCP', 'WRITE', 'READ'}
+2026-08-25 00:18:16,589 - ERROR - Plan repair exhausted after 1 attempt(s)
+2026-08-25 00:18:16,602 - INFO - BENCHMARK qwen/qwen3.5-9b  45.7 tok/s gen  ttft=2.4s
+2026-08-25 00:18:16,606 - INFO - BENCHMARK lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  45.7 tok/s gen  ttft=2.4s
+2026-08-25 00:18:16,621 - WARNING - RUN CANCEL requested
+2026-08-25 00:18:16,623 - WARNING - RUN CANCEL requested
+2026-08-25 00:18:16,627 - INFO - Context layers rescanned: ['c.md', 's']
+2026-08-25 00:18:17,101 - WARNING - config.json at C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-21\test_load_snapshot_corrupt_jso0\config.json is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)) — using defaults
+2026-08-25 00:34:00,286 - INFO - RUN START — task='а есть что улучшить?'  root=C:\dev\artemis  model=qwen/qwen3.5-9b  session=20260824-201012-a4bf94  thinking=off
+2026-08-25 00:34:02,330 - INFO - MODEL  qwen/qwen3.5-9b  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:34:02,353 - INFO - [CONTEXT_LAYERS_LOADED] {'canon_sources': ['C:\\Users\\Paymi\\.claude\\CLAUDE.md'], 'skills_selected': [], 'total_bytes': 3466}
+2026-08-25 00:34:04,192 - INFO - Project has 118 files  [root=C:\dev\artemis]
+2026-08-25 00:34:04,193 - INFO - Large project — running file selection phase...
+2026-08-25 00:34:04,196 - INFO - [LLM_CALL_START] {'phase': 'file_request', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:34:10,957 - INFO - [LLM_CALL_END] {'phase': 'file_request', 'attempt': 1, 'ok': True, 'duration_ms': 6759}
+2026-08-25 00:34:10,961 - WARNING - Requested file not found, skipping: config/config.json
+2026-08-25 00:34:10,962 - INFO - Selected 9 files: ['C:/dev/artemis/ARCHITECTURE.md', 'C:/dev/artemis/README.md', 'C:/dev/artemis/docs/USER_INSTRUCTIONS.md', 'C:/dev/artemis/main.py', 'C:/dev/artemis/agent/__init__.py', 'C:/dev/artemis/orchestrator/orchestrator.py', 'C:/dev/artemis/api/server.py', 'C:/dev/artemis/requirements.txt', 'C:/dev/artemis/requirements-dev.txt']
+2026-08-25 00:34:11,082 - INFO - Context ready: 7953 chars
+2026-08-25 00:34:11,082 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:34:11,083 - INFO - [LLM_CALL_START] {'phase': 'plan', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:34:23,501 - INFO - [LLM_CALL_END] {'phase': 'plan', 'attempt': 1, 'ok': True, 'duration_ms': 12417}
+2026-08-25 00:34:23,502 - INFO - Plan received (518 chars)
+2026-08-25 00:34:23,503 - INFO - Executing plan...
+2026-08-25 00:34:23,504 - INFO - [REASONING_SUMMARY] {'response_type': 'plan'}
+2026-08-25 00:34:23,505 - INFO - [STEP_START] {'index': 0, 'action': 'READ', 'path': 'agent/runner.py'}
+2026-08-25 00:34:23,518 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'agent/runner.py'}
+2026-08-25 00:34:23,522 - INFO - [TOOL_RESULT] {'content': '"""\r\nAgent runner — all agent execution logic.\r\nImported by the API server; no CLI prompts here.\r\n"""\r\n\r\nimport fnmatch\r\nimport threading\r\nimport time\r\nfrom pathlib import Path\r\n\r\nfrom agent.code_stri… [29727 chars]', 'truncated': False}
+2026-08-25 00:34:23,523 - INFO - [STEP_DONE] {'index': 0, 'action': 'READ', 'path': 'agent/runner.py', 'status': 'ok'}
+2026-08-25 00:34:23,533 - INFO - [STEP_START] {'index': 1, 'action': 'READ', 'path': 'config/config.json'}
+2026-08-25 00:34:23,539 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'config/config.json'}
+2026-08-25 00:34:23,542 - INFO - [TOOL_RESULT] {'content': "[Errno 2] No such file or directory: 'C:\\\\dev\\\\artemis\\\\config\\\\config.json'", 'truncated': False}
+2026-08-25 00:34:23,543 - INFO - [EXEC_STEP_FAILED] {'action': 'READ', 'path': 'config/config.json', 'reason': "[Errno 2] No such file or directory: 'C:\\\\dev\\\\artemis\\\\config\\\\config.json'"}
+2026-08-25 00:34:23,552 - INFO - [STEP_DONE] {'index': 1, 'action': 'READ', 'path': 'config/config.json', 'status': 'failed'}
+2026-08-25 00:34:23,559 - ERROR - Execution FAILED — state: FAILED
+2026-08-25 00:34:23,561 - ERROR - RUN COMPLETE — failed
+2026-08-25 00:35:44,288 - INFO - RUN START — task='а есть что улучшить?'  root=C:\dev\artemis  model=qwen/qwen3.5-9b  session=20260824-201012-a4bf94  thinking=off
+2026-08-25 00:35:46,408 - INFO - MODEL  qwen/qwen3.5-9b  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:35:46,417 - INFO - [CONTEXT_LAYERS_LOADED] {'canon_sources': ['C:\\Users\\Paymi\\.claude\\CLAUDE.md'], 'skills_selected': [], 'total_bytes': 3466}
+2026-08-25 00:35:48,108 - INFO - Project has 118 files  [root=C:\dev\artemis]
+2026-08-25 00:35:48,109 - INFO - Large project — running file selection phase...
+2026-08-25 00:35:48,110 - INFO - [LLM_CALL_START] {'phase': 'file_request', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:35:56,966 - INFO - [LLM_CALL_END] {'phase': 'file_request', 'attempt': 1, 'ok': True, 'duration_ms': 8854}
+2026-08-25 00:35:56,970 - WARNING - Requested file not found, skipping: config/config.json
+2026-08-25 00:35:56,970 - INFO - Selected 9 files: ['C:/dev/artemis/ARCHITECTURE.md', 'C:/dev/artemis/README.md', 'C:/dev/artemis/docs/USER_INSTRUCTIONS.md', 'C:/dev/artemis/main.py', 'C:/dev/artemis/agent/__init__.py', 'C:/dev/artemis/orchestrator/orchestrator.py', 'C:/dev/artemis/api/server.py', 'C:/dev/artemis/requirements.txt', 'C:/dev/artemis/requirements-dev.txt']
+2026-08-25 00:35:57,000 - INFO - Context ready: 7953 chars
+2026-08-25 00:35:57,001 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:35:57,002 - INFO - [LLM_CALL_START] {'phase': 'plan', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:36:05,883 - INFO - [LLM_CALL_END] {'phase': 'plan', 'attempt': 1, 'ok': True, 'duration_ms': 8880}
+2026-08-25 00:36:05,884 - INFO - Plan received (522 chars)
+2026-08-25 00:36:05,885 - INFO - Executing plan...
+2026-08-25 00:36:05,886 - INFO - [REASONING_SUMMARY] {'response_type': 'plan'}
+2026-08-25 00:36:05,886 - INFO - [STEP_START] {'index': 0, 'action': 'READ', 'path': 'config/manager.py'}
+2026-08-25 00:36:05,926 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'config/manager.py'}
+2026-08-25 00:36:05,929 - INFO - [TOOL_RESULT] {'content': 'import dataclasses\nimport json\nimport os\nfrom pathlib import Path\n\nfrom logger.logger import py_logger\n\n_PROJECT_ROOT = Path(__file__).resolve().parent.parent\n\n_DEFAULTS: dict = {\n    "llm": {\n       … [14411 chars]', 'truncated': False}
+2026-08-25 00:36:05,930 - INFO - [STEP_DONE] {'index': 0, 'action': 'READ', 'path': 'config/manager.py', 'status': 'ok'}
+2026-08-25 00:36:05,942 - INFO - [STEP_START] {'index': 1, 'action': 'READ', 'path': 'agent/runner.py'}
+2026-08-25 00:36:05,969 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'agent/runner.py'}
+2026-08-25 00:36:06,005 - INFO - [TOOL_RESULT] {'content': '"""\r\nAgent runner — all agent execution logic.\r\nImported by the API server; no CLI prompts here.\r\n"""\r\n\r\nimport fnmatch\r\nimport threading\r\nimport time\r\nfrom pathlib import Path\r\n\r\nfrom agent.code_stri… [29727 chars]', 'truncated': False}
+2026-08-25 00:36:06,006 - INFO - [STEP_DONE] {'index': 1, 'action': 'READ', 'path': 'agent/runner.py', 'status': 'ok'}
+2026-08-25 00:36:06,710 - INFO - [STEP_START] {'index': 2, 'action': 'READ', 'path': 'core/path_sandbox.py'}
+2026-08-25 00:36:07,101 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'core/path_sandbox.py'}
+2026-08-25 00:36:07,102 - INFO - [TOOL_RESULT] {'content': 'from pathlib import Path\r\n\r\n\r\nclass PathSandboxError(Exception):\r\n    pass\r\n\r\n\r\nclass PathSandbox:\r\n    def __init__(self, project_root: str | Path):\r\n        self._root = Path(project_root).resolve()… [531 chars]', 'truncated': False}
+2026-08-25 00:36:07,102 - INFO - [STEP_DONE] {'index': 2, 'action': 'READ', 'path': 'core/path_sandbox.py', 'status': 'ok'}
+2026-08-25 00:36:07,160 - INFO - [STEP_START] {'index': 3, 'action': 'READ', 'path': 'llm/prompts.py'}
+2026-08-25 00:36:07,166 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'llm/prompts.py'}
+2026-08-25 00:36:07,168 - INFO - [TOOL_RESULT] {'content': 'import json\r\n\r\n_NOTHINK = "/nothink\\n"\r\n\r\n\r\ndef _apply_thinking(system: str, enable_thinking: bool) -> str:\r\n    if enable_thinking and system.startswith(_NOTHINK):\r\n        return system[len(_NOTHINK… [12373 chars]', 'truncated': False}
+2026-08-25 00:36:07,168 - INFO - [STEP_DONE] {'index': 3, 'action': 'READ', 'path': 'llm/prompts.py', 'status': 'ok'}
+2026-08-25 00:36:07,189 - INFO - [STEP_START] {'index': 4, 'action': 'READ', 'path': 'orchestrator/orchestrator.py'}
+2026-08-25 00:36:07,195 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'orchestrator/orchestrator.py'}
+2026-08-25 00:36:07,196 - INFO - [TOOL_RESULT] {'content': 'import json\nimport threading\nfrom pathlib import Path\n\nfrom core.path_sandbox import PathSandbox\nfrom core.context_budget import ContextBudget\nfrom events.bus import EventBus\nfrom events.event_types i… [11489 chars]', 'truncated': False}
+2026-08-25 00:36:07,197 - INFO - [STEP_DONE] {'index': 4, 'action': 'READ', 'path': 'orchestrator/orchestrator.py', 'status': 'ok'}
+2026-08-25 00:36:07,220 - INFO - Plan executed — files written: []
+2026-08-25 00:36:07,238 - INFO - Requesting final summary from LLM...
+2026-08-25 00:36:07,239 - INFO - Events log too long (74356 chars) — compressing...
+2026-08-25 00:36:07,239 - INFO - [LLM_CALL_START] {'phase': 'compress', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:36:14,385 - INFO - [LLM_CALL_END] {'phase': 'compress', 'attempt': 1, 'ok': True, 'duration_ms': 7144}
+2026-08-25 00:36:14,386 - INFO - Events log compressed to 693 chars via LLM
+2026-08-25 00:36:14,387 - INFO - [LLM_CALL_START] {'phase': 'final', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:36:21,137 - INFO - [LLM_CALL_END] {'phase': 'final', 'attempt': 1, 'ok': True, 'duration_ms': 6749}
+2026-08-25 00:36:21,139 - INFO - Final received (616 chars)
+2026-08-25 00:36:21,139 - INFO - Completing session...
+2026-08-25 00:36:21,140 - INFO - [REASONING_SUMMARY] {'response_type': 'final'}
+2026-08-25 00:36:21,141 - INFO - [SESSION_END] {'summary': 'Artemis architecture is robust but can be improved by: adding explicit error handling and retry logic in orchestrator.py, implementing a structured logging system (e.g., structlog) for better debugging, adding unit tests for core modules like PathSandbox and ContextBudget, and enhancing the WebSocket event stream with more granular step-level details. Additionally, consider adding a configuration validation step on startup to catch invalid settings early.', 'files_written': []}
+2026-08-25 00:36:21,142 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:36:21,148 - SUCCESS - RUN COMPLETE — succeeded
+2026-08-25 00:40:41,257 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:40:41,262 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-22\test_canon_text_is_folded_into0\proj]
+2026-08-25 00:40:41,263 - INFO - Context ready: 76 chars
+2026-08-25 00:40:41,264 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:40:41,264 - INFO - Plan received (70 chars)
+2026-08-25 00:40:41,264 - INFO - Executing plan...
+2026-08-25 00:40:41,264 - INFO - Plan executed — files written: []
+2026-08-25 00:40:41,264 - INFO - Requesting final summary from LLM...
+2026-08-25 00:40:41,265 - INFO - Final received (131 chars)
+2026-08-25 00:40:41,265 - INFO - Completing session...
+2026-08-25 00:40:41,265 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:40:41,273 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:40:41,275 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-22\test_no_canon_present_means_no0\proj]
+2026-08-25 00:40:41,277 - INFO - Context ready: 76 chars
+2026-08-25 00:40:41,277 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:40:41,277 - INFO - Plan received (70 chars)
+2026-08-25 00:40:41,277 - INFO - Executing plan...
+2026-08-25 00:40:41,277 - INFO - Plan executed — files written: []
+2026-08-25 00:40:41,277 - INFO - Requesting final summary from LLM...
+2026-08-25 00:40:41,277 - INFO - Final received (131 chars)
+2026-08-25 00:40:41,277 - INFO - Completing session...
+2026-08-25 00:40:41,277 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:40:41,288 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:40:41,289 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-22\test_context_layers_disabled_s0\proj]
+2026-08-25 00:40:41,291 - INFO - Context ready: 76 chars
+2026-08-25 00:40:41,291 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:40:41,291 - INFO - Plan received (70 chars)
+2026-08-25 00:40:41,291 - INFO - Executing plan...
+2026-08-25 00:40:41,291 - INFO - Plan executed — files written: []
+2026-08-25 00:40:41,292 - INFO - Requesting final summary from LLM...
+2026-08-25 00:40:41,292 - INFO - Final received (131 chars)
+2026-08-25 00:40:41,292 - INFO - Completing session...
+2026-08-25 00:40:41,292 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:40:41,323 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:40:41,325 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-22\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:40:41,326 - INFO - Context ready: 76 chars
+2026-08-25 00:40:41,326 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:40:41,327 - INFO - Plan received (69 chars)
+2026-08-25 00:40:41,327 - INFO - Executing plan...
+2026-08-25 00:40:41,327 - INFO - Plan executed — files written: []
+2026-08-25 00:40:41,327 - INFO - Requesting final summary from LLM...
+2026-08-25 00:40:41,327 - INFO - Final received (166 chars)
+2026-08-25 00:40:41,327 - INFO - Completing session...
+2026-08-25 00:40:41,332 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:40:41,337 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:40:41,340 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-22\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:40:41,341 - INFO - Context ready: 76 chars
+2026-08-25 00:40:41,341 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:40:41,341 - INFO - Plan received (69 chars)
+2026-08-25 00:40:41,341 - INFO - Executing plan...
+2026-08-25 00:40:41,341 - INFO - Plan executed — files written: []
+2026-08-25 00:40:41,341 - INFO - Requesting final summary from LLM...
+2026-08-25 00:40:41,341 - INFO - Final received (166 chars)
+2026-08-25 00:40:41,341 - INFO - Completing session...
+2026-08-25 00:40:41,342 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:40:41,374 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:40:41,377 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-22\test_second_run_sees_prior_con0\proj]
+2026-08-25 00:40:41,378 - INFO - Context ready: 76 chars
+2026-08-25 00:40:41,378 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:40:41,378 - INFO - Plan received (70 chars)
+2026-08-25 00:40:41,378 - INFO - Executing plan...
+2026-08-25 00:40:41,378 - INFO - Plan executed — files written: []
+2026-08-25 00:40:41,378 - INFO - Requesting final summary from LLM...
+2026-08-25 00:40:41,378 - INFO - Final received (131 chars)
+2026-08-25 00:40:41,378 - INFO - Completing session...
+2026-08-25 00:40:41,378 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:40:41,390 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:40:41,392 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-22\test_second_run_sees_prior_con0\proj]
+2026-08-25 00:40:41,393 - INFO - Context ready: 76 chars
+2026-08-25 00:40:41,393 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:40:41,393 - INFO - Plan received (70 chars)
+2026-08-25 00:40:41,393 - INFO - Executing plan...
+2026-08-25 00:40:41,393 - INFO - Plan executed — files written: []
+2026-08-25 00:40:41,393 - INFO - Requesting final summary from LLM...
+2026-08-25 00:40:41,393 - INFO - Final received (131 chars)
+2026-08-25 00:40:41,393 - INFO - Completing session...
+2026-08-25 00:40:41,393 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:40:41,400 - WARNING - LLM error (attempt 1/3): boom
+2026-08-25 00:40:41,400 - WARNING - LLM error (attempt 2/3): boom
+2026-08-25 00:40:41,400 - WARNING - LLM error (attempt 3/3): boom
+2026-08-25 00:40:41,401 - ERROR - LLM failed after 3 attempts
+2026-08-25 00:40:41,404 - WARNING - LLM truncated (context window too small): Response truncated (finish_reason=length) — context window too small
+2026-08-25 00:40:41,407 - WARNING - Run cancelled before LLM call (phase=plan)
+2026-08-25 00:40:41,411 - INFO - Routing: auto classified=easy → model=easy-model
+2026-08-25 00:40:41,422 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:40:41,424 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-22\test_plan_repair_recovers_from0\proj]
+2026-08-25 00:40:41,426 - INFO - Context ready: 76 chars
+2026-08-25 00:40:41,426 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:40:41,426 - INFO - Plan received (102 chars)
+2026-08-25 00:40:41,426 - INFO - Executing plan...
+2026-08-25 00:40:41,426 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'READ', 'VALIDATE', 'MCP', 'WRITE'}
+2026-08-25 00:40:41,426 - INFO - Plan executed — files written: []
+2026-08-25 00:40:41,426 - INFO - Requesting final summary from LLM...
+2026-08-25 00:40:41,426 - INFO - Final received (131 chars)
+2026-08-25 00:40:41,426 - INFO - Completing session...
+2026-08-25 00:40:41,426 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:40:41,435 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:40:41,436 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-22\test_final_repair_recovers_fro0\proj]
+2026-08-25 00:40:41,438 - INFO - Context ready: 76 chars
+2026-08-25 00:40:41,438 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:40:41,438 - INFO - Plan received (70 chars)
+2026-08-25 00:40:41,438 - INFO - Executing plan...
+2026-08-25 00:40:41,438 - INFO - Plan executed — files written: []
+2026-08-25 00:40:41,438 - INFO - Requesting final summary from LLM...
+2026-08-25 00:40:41,438 - INFO - Final received (142 chars)
+2026-08-25 00:40:41,438 - INFO - Completing session...
+2026-08-25 00:40:41,439 - WARNING - Final repair attempt 1/1: final.data.files_written does not reflect actual execution — declared but not written: ['ghost.txt']
+2026-08-25 00:40:41,439 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:40:41,448 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:40:41,450 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-22\test_plan_repair_is_bounded_no0\proj]
+2026-08-25 00:40:41,451 - INFO - Context ready: 76 chars
+2026-08-25 00:40:41,451 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:40:41,451 - INFO - Plan received (102 chars)
+2026-08-25 00:40:41,451 - INFO - Executing plan...
+2026-08-25 00:40:41,452 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'READ', 'VALIDATE', 'MCP', 'WRITE'}
+2026-08-25 00:40:41,452 - ERROR - Plan repair exhausted after 1 attempt(s)
+2026-08-25 00:40:41,470 - INFO - BENCHMARK qwen/qwen3.5-9b  45.7 tok/s gen  ttft=2.4s
+2026-08-25 00:40:41,476 - INFO - BENCHMARK lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  45.7 tok/s gen  ttft=2.4s
+2026-08-25 00:40:41,496 - WARNING - RUN CANCEL requested
+2026-08-25 00:40:41,498 - WARNING - RUN CANCEL requested
+2026-08-25 00:40:41,502 - INFO - Context layers rescanned: ['c.md', 's']
+2026-08-25 00:40:42,016 - WARNING - config.json at C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-22\test_load_snapshot_corrupt_jso0\config.json is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)) — using defaults
+2026-08-25 00:48:47,284 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:48:47,310 - INFO - Project has 3 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-23\test_battle_session_four_promp0\proj]
+2026-08-25 00:48:47,319 - INFO - Context ready: 344 chars
+2026-08-25 00:48:47,320 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:48:47,320 - INFO - Plan received (111 chars)
+2026-08-25 00:48:47,320 - INFO - Executing plan...
+2026-08-25 00:48:47,322 - INFO - Plan executed — files written: []
+2026-08-25 00:48:47,322 - INFO - Requesting final summary from LLM...
+2026-08-25 00:48:47,323 - INFO - Final received (129 chars)
+2026-08-25 00:48:47,323 - INFO - Completing session...
+2026-08-25 00:48:47,323 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:48:47,330 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:48:47,334 - INFO - Project has 2 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-23\test_battle_session_four_promp0\proj]
+2026-08-25 00:48:47,335 - INFO - Context ready: 283 chars
+2026-08-25 00:48:47,335 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:48:47,335 - INFO - Plan received (165 chars)
+2026-08-25 00:48:47,336 - INFO - Executing plan...
+2026-08-25 00:48:47,338 - INFO - Plan executed — files written: ['notes.txt']
+2026-08-25 00:48:47,338 - INFO - Requesting final summary from LLM...
+2026-08-25 00:48:47,338 - INFO - Final received (140 chars)
+2026-08-25 00:48:47,338 - INFO - Completing session...
+2026-08-25 00:48:47,339 - SUCCESS - Agent finished — SUCCESS  files=['notes.txt']
+2026-08-25 00:48:47,354 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:48:47,359 - INFO - Project has 3 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-23\test_battle_session_four_promp0\proj]
+2026-08-25 00:48:47,361 - INFO - Context ready: 328 chars
+2026-08-25 00:48:47,361 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:48:47,361 - INFO - Plan received (317 chars)
+2026-08-25 00:48:47,361 - INFO - Executing plan...
+2026-08-25 00:48:47,526 - INFO - Plan executed — files written: ['notes.txt']
+2026-08-25 00:48:47,526 - INFO - Requesting final summary from LLM...
+2026-08-25 00:48:47,526 - INFO - Final received (140 chars)
+2026-08-25 00:48:47,526 - INFO - Completing session...
+2026-08-25 00:48:47,527 - SUCCESS - Agent finished — SUCCESS  files=['notes.txt']
+2026-08-25 00:48:47,566 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:48:47,570 - INFO - Project has 3 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-23\test_battle_session_four_promp0\proj]
+2026-08-25 00:48:47,572 - INFO - Context ready: 408 chars
+2026-08-25 00:48:47,573 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:48:47,573 - INFO - Plan received (173 chars)
+2026-08-25 00:48:47,573 - INFO - Executing plan...
+2026-08-25 00:48:47,741 - INFO - Plan executed — files written: []
+2026-08-25 00:48:47,741 - INFO - Requesting final summary from LLM...
+2026-08-25 00:48:47,741 - INFO - Final received (129 chars)
+2026-08-25 00:48:47,742 - INFO - Completing session...
+2026-08-25 00:48:47,742 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:03,125 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:03,133 - INFO - Project has 3 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_battle_session_four_promp0\proj]
+2026-08-25 00:49:03,135 - INFO - Context ready: 344 chars
+2026-08-25 00:49:03,135 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:03,135 - INFO - Plan received (111 chars)
+2026-08-25 00:49:03,136 - INFO - Executing plan...
+2026-08-25 00:49:03,137 - INFO - Plan executed — files written: []
+2026-08-25 00:49:03,137 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:03,137 - INFO - Final received (129 chars)
+2026-08-25 00:49:03,137 - INFO - Completing session...
+2026-08-25 00:49:03,138 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:03,142 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:03,146 - INFO - Project has 2 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_battle_session_four_promp0\proj]
+2026-08-25 00:49:03,147 - INFO - Context ready: 283 chars
+2026-08-25 00:49:03,147 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:03,147 - INFO - Plan received (165 chars)
+2026-08-25 00:49:03,147 - INFO - Executing plan...
+2026-08-25 00:49:03,149 - INFO - Plan executed — files written: ['notes.txt']
+2026-08-25 00:49:03,149 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:03,149 - INFO - Final received (140 chars)
+2026-08-25 00:49:03,149 - INFO - Completing session...
+2026-08-25 00:49:03,149 - SUCCESS - Agent finished — SUCCESS  files=['notes.txt']
+2026-08-25 00:49:03,155 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:03,158 - INFO - Project has 3 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_battle_session_four_promp0\proj]
+2026-08-25 00:49:03,159 - INFO - Context ready: 328 chars
+2026-08-25 00:49:03,160 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:03,160 - INFO - Plan received (317 chars)
+2026-08-25 00:49:03,160 - INFO - Executing plan...
+2026-08-25 00:49:03,295 - INFO - Plan executed — files written: ['notes.txt']
+2026-08-25 00:49:03,296 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:03,296 - INFO - Final received (140 chars)
+2026-08-25 00:49:03,296 - INFO - Completing session...
+2026-08-25 00:49:03,296 - SUCCESS - Agent finished — SUCCESS  files=['notes.txt']
+2026-08-25 00:49:03,319 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:03,324 - INFO - Project has 3 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_battle_session_four_promp0\proj]
+2026-08-25 00:49:03,325 - INFO - Context ready: 408 chars
+2026-08-25 00:49:03,325 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:03,325 - INFO - Plan received (173 chars)
+2026-08-25 00:49:03,325 - INFO - Executing plan...
+2026-08-25 00:49:03,524 - INFO - Plan executed — files written: []
+2026-08-25 00:49:03,524 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:03,524 - INFO - Final received (129 chars)
+2026-08-25 00:49:03,524 - INFO - Completing session...
+2026-08-25 00:49:03,524 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:04,243 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:04,246 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_canon_text_is_folded_into0\proj]
+2026-08-25 00:49:04,248 - INFO - Context ready: 76 chars
+2026-08-25 00:49:04,248 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:04,248 - INFO - Plan received (70 chars)
+2026-08-25 00:49:04,248 - INFO - Executing plan...
+2026-08-25 00:49:04,248 - INFO - Plan executed — files written: []
+2026-08-25 00:49:04,248 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:04,248 - INFO - Final received (131 chars)
+2026-08-25 00:49:04,248 - INFO - Completing session...
+2026-08-25 00:49:04,249 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:04,258 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:04,261 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_no_canon_present_means_no0\proj]
+2026-08-25 00:49:04,262 - INFO - Context ready: 76 chars
+2026-08-25 00:49:04,262 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:04,262 - INFO - Plan received (70 chars)
+2026-08-25 00:49:04,263 - INFO - Executing plan...
+2026-08-25 00:49:04,263 - INFO - Plan executed — files written: []
+2026-08-25 00:49:04,263 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:04,263 - INFO - Final received (131 chars)
+2026-08-25 00:49:04,263 - INFO - Completing session...
+2026-08-25 00:49:04,263 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:04,273 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:04,276 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_context_layers_disabled_s0\proj]
+2026-08-25 00:49:04,277 - INFO - Context ready: 76 chars
+2026-08-25 00:49:04,277 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:04,278 - INFO - Plan received (70 chars)
+2026-08-25 00:49:04,278 - INFO - Executing plan...
+2026-08-25 00:49:04,278 - INFO - Plan executed — files written: []
+2026-08-25 00:49:04,278 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:04,278 - INFO - Final received (131 chars)
+2026-08-25 00:49:04,278 - INFO - Completing session...
+2026-08-25 00:49:04,278 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:04,309 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:04,312 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:49:04,313 - INFO - Context ready: 76 chars
+2026-08-25 00:49:04,313 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:04,313 - INFO - Plan received (69 chars)
+2026-08-25 00:49:04,314 - INFO - Executing plan...
+2026-08-25 00:49:04,314 - INFO - Plan executed — files written: []
+2026-08-25 00:49:04,314 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:04,314 - INFO - Final received (166 chars)
+2026-08-25 00:49:04,314 - INFO - Completing session...
+2026-08-25 00:49:04,320 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:04,325 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:04,328 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:49:04,328 - INFO - Context ready: 76 chars
+2026-08-25 00:49:04,329 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:04,329 - INFO - Plan received (69 chars)
+2026-08-25 00:49:04,329 - INFO - Executing plan...
+2026-08-25 00:49:04,329 - INFO - Plan executed — files written: []
+2026-08-25 00:49:04,329 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:04,329 - INFO - Final received (166 chars)
+2026-08-25 00:49:04,329 - INFO - Completing session...
+2026-08-25 00:49:04,330 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:04,361 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:04,364 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_second_run_sees_prior_con0\proj]
+2026-08-25 00:49:04,366 - INFO - Context ready: 76 chars
+2026-08-25 00:49:04,366 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:04,366 - INFO - Plan received (70 chars)
+2026-08-25 00:49:04,366 - INFO - Executing plan...
+2026-08-25 00:49:04,366 - INFO - Plan executed — files written: []
+2026-08-25 00:49:04,366 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:04,366 - INFO - Final received (131 chars)
+2026-08-25 00:49:04,366 - INFO - Completing session...
+2026-08-25 00:49:04,366 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:04,374 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:04,377 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_second_run_sees_prior_con0\proj]
+2026-08-25 00:49:04,377 - INFO - Context ready: 76 chars
+2026-08-25 00:49:04,377 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:04,378 - INFO - Plan received (70 chars)
+2026-08-25 00:49:04,378 - INFO - Executing plan...
+2026-08-25 00:49:04,378 - INFO - Plan executed — files written: []
+2026-08-25 00:49:04,378 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:04,378 - INFO - Final received (131 chars)
+2026-08-25 00:49:04,378 - INFO - Completing session...
+2026-08-25 00:49:04,378 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:04,384 - WARNING - LLM error (attempt 1/3): boom
+2026-08-25 00:49:04,384 - WARNING - LLM error (attempt 2/3): boom
+2026-08-25 00:49:04,384 - WARNING - LLM error (attempt 3/3): boom
+2026-08-25 00:49:04,384 - ERROR - LLM failed after 3 attempts
+2026-08-25 00:49:04,387 - WARNING - LLM truncated (context window too small): Response truncated (finish_reason=length) — context window too small
+2026-08-25 00:49:04,389 - WARNING - Run cancelled before LLM call (phase=plan)
+2026-08-25 00:49:04,392 - INFO - Routing: auto classified=easy → model=easy-model
+2026-08-25 00:49:04,401 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:04,403 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_plan_repair_recovers_from0\proj]
+2026-08-25 00:49:04,405 - INFO - Context ready: 76 chars
+2026-08-25 00:49:04,405 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:04,405 - INFO - Plan received (102 chars)
+2026-08-25 00:49:04,405 - INFO - Executing plan...
+2026-08-25 00:49:04,405 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'WRITE', 'VALIDATE', 'DELETE', 'MCP', 'READ'}
+2026-08-25 00:49:04,405 - INFO - Plan executed — files written: []
+2026-08-25 00:49:04,405 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:04,406 - INFO - Final received (131 chars)
+2026-08-25 00:49:04,406 - INFO - Completing session...
+2026-08-25 00:49:04,406 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:04,415 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:04,418 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_final_repair_recovers_fro0\proj]
+2026-08-25 00:49:04,419 - INFO - Context ready: 76 chars
+2026-08-25 00:49:04,420 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:04,420 - INFO - Plan received (70 chars)
+2026-08-25 00:49:04,420 - INFO - Executing plan...
+2026-08-25 00:49:04,420 - INFO - Plan executed — files written: []
+2026-08-25 00:49:04,420 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:04,420 - INFO - Final received (142 chars)
+2026-08-25 00:49:04,420 - INFO - Completing session...
+2026-08-25 00:49:04,420 - WARNING - Final repair attempt 1/1: final.data.files_written does not reflect actual execution — declared but not written: ['ghost.txt']
+2026-08-25 00:49:04,420 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:04,429 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:04,431 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_plan_repair_is_bounded_no0\proj]
+2026-08-25 00:49:04,433 - INFO - Context ready: 76 chars
+2026-08-25 00:49:04,433 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:04,433 - INFO - Plan received (102 chars)
+2026-08-25 00:49:04,433 - INFO - Executing plan...
+2026-08-25 00:49:04,433 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'WRITE', 'VALIDATE', 'DELETE', 'MCP', 'READ'}
+2026-08-25 00:49:04,433 - ERROR - Plan repair exhausted after 1 attempt(s)
+2026-08-25 00:49:04,822 - WARNING - config.json at C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-24\test_load_snapshot_corrupt_jso0\config.json is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)) — using defaults
+2026-08-25 00:49:58,786 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:58,794 - INFO - Project has 3 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_battle_session_four_promp0\proj]
+2026-08-25 00:49:58,796 - INFO - Context ready: 344 chars
+2026-08-25 00:49:58,796 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:58,796 - INFO - Plan received (111 chars)
+2026-08-25 00:49:58,797 - INFO - Executing plan...
+2026-08-25 00:49:58,798 - INFO - Plan executed — files written: []
+2026-08-25 00:49:58,798 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:58,798 - INFO - Final received (129 chars)
+2026-08-25 00:49:58,799 - INFO - Completing session...
+2026-08-25 00:49:58,799 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:58,803 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:58,807 - INFO - Project has 2 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_battle_session_four_promp0\proj]
+2026-08-25 00:49:58,808 - INFO - Context ready: 283 chars
+2026-08-25 00:49:58,808 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:58,808 - INFO - Plan received (165 chars)
+2026-08-25 00:49:58,808 - INFO - Executing plan...
+2026-08-25 00:49:58,810 - INFO - Plan executed — files written: ['notes.txt']
+2026-08-25 00:49:58,810 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:58,810 - INFO - Final received (140 chars)
+2026-08-25 00:49:58,810 - INFO - Completing session...
+2026-08-25 00:49:58,810 - SUCCESS - Agent finished — SUCCESS  files=['notes.txt']
+2026-08-25 00:49:58,816 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:58,820 - INFO - Project has 3 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_battle_session_four_promp0\proj]
+2026-08-25 00:49:58,821 - INFO - Context ready: 328 chars
+2026-08-25 00:49:58,821 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:58,821 - INFO - Plan received (317 chars)
+2026-08-25 00:49:58,821 - INFO - Executing plan...
+2026-08-25 00:49:58,962 - INFO - Plan executed — files written: ['notes.txt']
+2026-08-25 00:49:58,962 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:58,963 - INFO - Final received (140 chars)
+2026-08-25 00:49:58,963 - INFO - Completing session...
+2026-08-25 00:49:58,963 - SUCCESS - Agent finished — SUCCESS  files=['notes.txt']
+2026-08-25 00:49:58,987 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:58,992 - INFO - Project has 3 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_battle_session_four_promp0\proj]
+2026-08-25 00:49:58,993 - INFO - Context ready: 408 chars
+2026-08-25 00:49:58,993 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:58,993 - INFO - Plan received (173 chars)
+2026-08-25 00:49:58,993 - INFO - Executing plan...
+2026-08-25 00:49:59,139 - INFO - Plan executed — files written: []
+2026-08-25 00:49:59,139 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:59,139 - INFO - Final received (129 chars)
+2026-08-25 00:49:59,139 - INFO - Completing session...
+2026-08-25 00:49:59,140 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:59,893 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:59,897 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_canon_text_is_folded_into0\proj]
+2026-08-25 00:49:59,898 - INFO - Context ready: 76 chars
+2026-08-25 00:49:59,899 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:59,899 - INFO - Plan received (70 chars)
+2026-08-25 00:49:59,899 - INFO - Executing plan...
+2026-08-25 00:49:59,899 - INFO - Plan executed — files written: []
+2026-08-25 00:49:59,899 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:59,899 - INFO - Final received (131 chars)
+2026-08-25 00:49:59,899 - INFO - Completing session...
+2026-08-25 00:49:59,899 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:59,908 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:59,910 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_no_canon_present_means_no0\proj]
+2026-08-25 00:49:59,912 - INFO - Context ready: 76 chars
+2026-08-25 00:49:59,912 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:59,912 - INFO - Plan received (70 chars)
+2026-08-25 00:49:59,912 - INFO - Executing plan...
+2026-08-25 00:49:59,912 - INFO - Plan executed — files written: []
+2026-08-25 00:49:59,912 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:59,912 - INFO - Final received (131 chars)
+2026-08-25 00:49:59,912 - INFO - Completing session...
+2026-08-25 00:49:59,912 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:59,924 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:59,925 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_context_layers_disabled_s0\proj]
+2026-08-25 00:49:59,927 - INFO - Context ready: 76 chars
+2026-08-25 00:49:59,927 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:59,927 - INFO - Plan received (70 chars)
+2026-08-25 00:49:59,927 - INFO - Executing plan...
+2026-08-25 00:49:59,927 - INFO - Plan executed — files written: []
+2026-08-25 00:49:59,927 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:59,927 - INFO - Final received (131 chars)
+2026-08-25 00:49:59,927 - INFO - Completing session...
+2026-08-25 00:49:59,927 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:49:59,978 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:49:59,980 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:49:59,981 - INFO - Context ready: 76 chars
+2026-08-25 00:49:59,981 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:49:59,982 - INFO - Plan received (69 chars)
+2026-08-25 00:49:59,982 - INFO - Executing plan...
+2026-08-25 00:49:59,982 - INFO - Plan executed — files written: []
+2026-08-25 00:49:59,982 - INFO - Requesting final summary from LLM...
+2026-08-25 00:49:59,982 - INFO - Final received (166 chars)
+2026-08-25 00:49:59,982 - INFO - Completing session...
+2026-08-25 00:50:00,003 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:50:00,009 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:50:00,013 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_second_run_in_same_sessio0\proj]
+2026-08-25 00:50:00,013 - INFO - Context ready: 76 chars
+2026-08-25 00:50:00,013 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:50:00,013 - INFO - Plan received (69 chars)
+2026-08-25 00:50:00,014 - INFO - Executing plan...
+2026-08-25 00:50:00,014 - INFO - Plan executed — files written: []
+2026-08-25 00:50:00,014 - INFO - Requesting final summary from LLM...
+2026-08-25 00:50:00,014 - INFO - Final received (166 chars)
+2026-08-25 00:50:00,014 - INFO - Completing session...
+2026-08-25 00:50:00,015 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:50:00,061 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:50:00,064 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_second_run_sees_prior_con0\proj]
+2026-08-25 00:50:00,065 - INFO - Context ready: 76 chars
+2026-08-25 00:50:00,065 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:50:00,066 - INFO - Plan received (70 chars)
+2026-08-25 00:50:00,066 - INFO - Executing plan...
+2026-08-25 00:50:00,066 - INFO - Plan executed — files written: []
+2026-08-25 00:50:00,066 - INFO - Requesting final summary from LLM...
+2026-08-25 00:50:00,066 - INFO - Final received (131 chars)
+2026-08-25 00:50:00,066 - INFO - Completing session...
+2026-08-25 00:50:00,066 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:50:00,076 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:50:00,079 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_second_run_sees_prior_con0\proj]
+2026-08-25 00:50:00,079 - INFO - Context ready: 76 chars
+2026-08-25 00:50:00,080 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:50:00,080 - INFO - Plan received (70 chars)
+2026-08-25 00:50:00,080 - INFO - Executing plan...
+2026-08-25 00:50:00,080 - INFO - Plan executed — files written: []
+2026-08-25 00:50:00,080 - INFO - Requesting final summary from LLM...
+2026-08-25 00:50:00,080 - INFO - Final received (131 chars)
+2026-08-25 00:50:00,080 - INFO - Completing session...
+2026-08-25 00:50:00,080 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:50:00,087 - WARNING - LLM error (attempt 1/3): boom
+2026-08-25 00:50:00,087 - WARNING - LLM error (attempt 2/3): boom
+2026-08-25 00:50:00,088 - WARNING - LLM error (attempt 3/3): boom
+2026-08-25 00:50:00,088 - ERROR - LLM failed after 3 attempts
+2026-08-25 00:50:00,091 - WARNING - LLM truncated (context window too small): Response truncated (finish_reason=length) — context window too small
+2026-08-25 00:50:00,094 - WARNING - Run cancelled before LLM call (phase=plan)
+2026-08-25 00:50:00,096 - INFO - Routing: auto classified=easy → model=easy-model
+2026-08-25 00:50:00,107 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:50:00,109 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_plan_repair_recovers_from0\proj]
+2026-08-25 00:50:00,111 - INFO - Context ready: 76 chars
+2026-08-25 00:50:00,111 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:50:00,111 - INFO - Plan received (102 chars)
+2026-08-25 00:50:00,111 - INFO - Executing plan...
+2026-08-25 00:50:00,112 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'WRITE', 'READ', 'DELETE', 'MCP', 'VALIDATE'}
+2026-08-25 00:50:00,112 - INFO - Plan executed — files written: []
+2026-08-25 00:50:00,112 - INFO - Requesting final summary from LLM...
+2026-08-25 00:50:00,112 - INFO - Final received (131 chars)
+2026-08-25 00:50:00,112 - INFO - Completing session...
+2026-08-25 00:50:00,112 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:50:00,122 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:50:00,124 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_final_repair_recovers_fro0\proj]
+2026-08-25 00:50:00,125 - INFO - Context ready: 76 chars
+2026-08-25 00:50:00,125 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:50:00,125 - INFO - Plan received (70 chars)
+2026-08-25 00:50:00,126 - INFO - Executing plan...
+2026-08-25 00:50:00,126 - INFO - Plan executed — files written: []
+2026-08-25 00:50:00,126 - INFO - Requesting final summary from LLM...
+2026-08-25 00:50:00,126 - INFO - Final received (142 chars)
+2026-08-25 00:50:00,126 - INFO - Completing session...
+2026-08-25 00:50:00,126 - WARNING - Final repair attempt 1/1: final.data.files_written does not reflect actual execution — declared but not written: ['ghost.txt']
+2026-08-25 00:50:00,126 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:50:00,136 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:50:00,138 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_plan_repair_is_bounded_no0\proj]
+2026-08-25 00:50:00,140 - INFO - Context ready: 76 chars
+2026-08-25 00:50:00,140 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:50:00,140 - INFO - Plan received (102 chars)
+2026-08-25 00:50:00,140 - INFO - Executing plan...
+2026-08-25 00:50:00,140 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'WRITE', 'READ', 'DELETE', 'MCP', 'VALIDATE'}
+2026-08-25 00:50:00,141 - ERROR - Plan repair exhausted after 1 attempt(s)
+2026-08-25 00:50:00,159 - INFO - BENCHMARK qwen/qwen3.5-9b  45.7 tok/s gen  ttft=2.4s
+2026-08-25 00:50:00,164 - INFO - BENCHMARK lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  45.7 tok/s gen  ttft=2.4s
+2026-08-25 00:50:00,185 - WARNING - RUN CANCEL requested
+2026-08-25 00:50:00,187 - WARNING - RUN CANCEL requested
+2026-08-25 00:50:00,192 - INFO - Context layers rescanned: ['c.md', 's']
+2026-08-25 00:50:00,852 - WARNING - config.json at C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-25\test_load_snapshot_corrupt_jso0\config.json is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)) — using defaults
+2026-08-25 00:52:13,062 - INFO - RUN START — task='а есть что улучшить?'  root=C:\dev\artemis  model=qwen/qwen3.5-9b  session=20260824-201012-a4bf94  thinking=off
+2026-08-25 00:52:15,286 - INFO - MODEL  qwen/qwen3.5-9b  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:52:15,294 - INFO - [CONTEXT_LAYERS_LOADED] {'canon_sources': ['C:\\Users\\Paymi\\.claude\\CLAUDE.md'], 'skills_selected': [], 'total_bytes': 3466}
+2026-08-25 00:52:16,787 - INFO - Project has 124 files  [root=C:\dev\artemis]
+2026-08-25 00:52:16,788 - INFO - Large project — running file selection phase...
+2026-08-25 00:52:16,790 - INFO - [LLM_CALL_START] {'phase': 'file_request', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:52:24,926 - INFO - [LLM_CALL_END] {'phase': 'file_request', 'attempt': 1, 'ok': True, 'duration_ms': 8135}
+2026-08-25 00:52:24,929 - WARNING - Requested file not found, skipping: agent/orchestrator.py
+2026-08-25 00:52:24,930 - INFO - Selected 11 files: ['C:/dev/artemis/ARCHITECTURE.md', 'C:/dev/artemis/README.md', 'C:/dev/artemis/docs/USER_INSTRUCTIONS.md', 'C:/dev/artemis/.ai/rules/project.md', 'C:/dev/artemis/main.py', 'C:/dev/artemis/api/server.py', 'C:/dev/artemis/config/manager.py', 'C:/dev/artemis/memory/manager.py', 'C:/dev/artemis/tools/registry.py', 'C:/dev/artemis/schema/final_enforcer.py', 'C:/dev/artemis/logs/2026-08-25.log']
+2026-08-25 00:52:24,969 - INFO - Context ready: 13386 chars
+2026-08-25 00:52:24,970 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:52:24,970 - INFO - [LLM_CALL_START] {'phase': 'plan', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:52:34,017 - INFO - [LLM_CALL_END] {'phase': 'plan', 'attempt': 1, 'ok': True, 'duration_ms': 9045}
+2026-08-25 00:52:34,018 - INFO - Plan received (610 chars)
+2026-08-25 00:52:34,019 - INFO - Executing plan...
+2026-08-25 00:52:34,019 - INFO - [REASONING_SUMMARY] {'response_type': 'plan'}
+2026-08-25 00:52:34,020 - INFO - [STEP_START] {'index': 0, 'action': 'READ', 'path': 'orchestrator/orchestrator.py'}
+2026-08-25 00:52:34,027 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'orchestrator/orchestrator.py'}
+2026-08-25 00:52:34,029 - INFO - [TOOL_RESULT] {'content': 'import json\r\nimport threading\r\nfrom pathlib import Path\r\n\r\nfrom core.path_sandbox import PathSandbox\r\nfrom core.context_budget import ContextBudget\r\nfrom events.bus import EventBus\r\nfrom events.event_… [12576 chars]', 'truncated': False}
+2026-08-25 00:52:34,030 - INFO - [STEP_DONE] {'index': 0, 'action': 'READ', 'path': 'orchestrator/orchestrator.py', 'status': 'ok'}
+2026-08-25 00:52:34,038 - INFO - [STEP_START] {'index': 1, 'action': 'READ', 'path': 'agent/runner.py'}
+2026-08-25 00:52:34,045 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'agent/runner.py'}
+2026-08-25 00:52:34,047 - INFO - [TOOL_RESULT] {'content': '"""\r\nAgent runner — all agent execution logic.\r\nImported by the API server; no CLI prompts here.\r\n"""\r\n\r\nimport fnmatch\r\nimport threading\r\nimport time\r\nfrom pathlib import Path\r\n\r\nfrom agent.code_stri… [31810 chars]', 'truncated': False}
+2026-08-25 00:52:34,048 - INFO - [STEP_DONE] {'index': 1, 'action': 'READ', 'path': 'agent/runner.py', 'status': 'ok'}
+2026-08-25 00:52:34,055 - INFO - [STEP_START] {'index': 2, 'action': 'READ', 'path': 'core/path_sandbox.py'}
+2026-08-25 00:52:34,061 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'core/path_sandbox.py'}
+2026-08-25 00:52:34,063 - INFO - [TOOL_RESULT] {'content': 'from pathlib import Path\r\n\r\n\r\nclass PathSandboxError(Exception):\r\n    pass\r\n\r\n\r\nclass PathSandbox:\r\n    def __init__(self, project_root: str | Path):\r\n        self._root = Path(project_root).resolve()… [531 chars]', 'truncated': False}
+2026-08-25 00:52:34,064 - INFO - [STEP_DONE] {'index': 2, 'action': 'READ', 'path': 'core/path_sandbox.py', 'status': 'ok'}
+2026-08-25 00:52:34,069 - INFO - [STEP_START] {'index': 3, 'action': 'READ', 'path': 'core/context_budget.py'}
+2026-08-25 00:52:34,075 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'core/context_budget.py'}
+2026-08-25 00:52:34,077 - INFO - [TOOL_RESULT] {'content': 'class ContextBudget:\r\n    def __init__(self, max_bytes: int):\r\n        if max_bytes <= 0:\r\n            raise ValueError("max_bytes must be positive")\r\n        self._max_bytes = max_bytes\r\n        self… [865 chars]', 'truncated': False}
+2026-08-25 00:52:34,078 - INFO - [STEP_DONE] {'index': 3, 'action': 'READ', 'path': 'core/context_budget.py', 'status': 'ok'}
+2026-08-25 00:52:34,084 - INFO - [STEP_START] {'index': 4, 'action': 'READ', 'path': 'tools/registry.py'}
+2026-08-25 00:52:34,088 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'tools/registry.py'}
+2026-08-25 00:52:34,090 - INFO - [TOOL_RESULT] {'content': 'from core.dispatch_result import DispatchResult\nfrom core.context_budget import ContextBudget\nfrom core.path_sandbox import PathSandbox, PathSandboxError\n\nfrom tools.mcp_pool import McpConnectionPool\n… [3874 chars]', 'truncated': False}
+2026-08-25 00:52:34,090 - INFO - [STEP_DONE] {'index': 4, 'action': 'READ', 'path': 'tools/registry.py', 'status': 'ok'}
+2026-08-25 00:52:34,098 - INFO - [STEP_START] {'index': 5, 'action': 'READ', 'path': 'config/config.json'}
+2026-08-25 00:52:34,103 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'config/config.json'}
+2026-08-25 00:52:34,105 - INFO - [TOOL_RESULT] {'content': "[Errno 2] No such file or directory: 'C:\\\\dev\\\\artemis\\\\config\\\\config.json'", 'truncated': False}
+2026-08-25 00:52:34,106 - INFO - [EXEC_STEP_FAILED] {'action': 'READ', 'path': 'config/config.json', 'reason': "[Errno 2] No such file or directory: 'C:\\\\dev\\\\artemis\\\\config\\\\config.json'"}
+2026-08-25 00:52:34,113 - INFO - [STEP_DONE] {'index': 5, 'action': 'READ', 'path': 'config/config.json', 'status': 'failed'}
+2026-08-25 00:52:34,121 - ERROR - Execution FAILED — state: FAILED
+2026-08-25 00:52:34,122 - ERROR - RUN COMPLETE — failed
+2026-08-25 00:52:51,490 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:52:51,498 - INFO - Project has 3 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-26\test_battle_session_four_promp0\proj]
+2026-08-25 00:52:51,501 - INFO - Context ready: 344 chars
+2026-08-25 00:52:51,501 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:52:51,501 - INFO - Plan received (111 chars)
+2026-08-25 00:52:51,501 - INFO - Executing plan...
+2026-08-25 00:52:51,503 - INFO - Plan executed — files written: []
+2026-08-25 00:52:51,503 - INFO - Requesting final summary from LLM...
+2026-08-25 00:52:51,503 - INFO - Final received (129 chars)
+2026-08-25 00:52:51,503 - INFO - Completing session...
+2026-08-25 00:52:51,503 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:52:51,511 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:52:51,514 - INFO - Project has 2 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-26\test_battle_session_four_promp0\proj]
+2026-08-25 00:52:51,515 - INFO - Context ready: 283 chars
+2026-08-25 00:52:51,515 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:52:51,515 - INFO - Plan received (165 chars)
+2026-08-25 00:52:51,516 - INFO - Executing plan...
+2026-08-25 00:52:51,518 - INFO - Plan executed — files written: ['notes.txt']
+2026-08-25 00:52:51,518 - INFO - Requesting final summary from LLM...
+2026-08-25 00:52:51,518 - INFO - Final received (140 chars)
+2026-08-25 00:52:51,518 - INFO - Completing session...
+2026-08-25 00:52:51,518 - SUCCESS - Agent finished — SUCCESS  files=['notes.txt']
+2026-08-25 00:52:51,525 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:52:51,529 - INFO - Project has 3 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-26\test_battle_session_four_promp0\proj]
+2026-08-25 00:52:51,530 - INFO - Context ready: 328 chars
+2026-08-25 00:52:51,530 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:52:51,530 - INFO - Plan received (317 chars)
+2026-08-25 00:52:51,531 - INFO - Executing plan...
+2026-08-25 00:52:51,674 - INFO - Plan executed — files written: ['notes.txt']
+2026-08-25 00:52:51,674 - INFO - Requesting final summary from LLM...
+2026-08-25 00:52:51,675 - INFO - Final received (140 chars)
+2026-08-25 00:52:51,675 - INFO - Completing session...
+2026-08-25 00:52:51,675 - SUCCESS - Agent finished — SUCCESS  files=['notes.txt']
+2026-08-25 00:52:51,703 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:52:51,708 - INFO - Project has 3 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-26\test_battle_session_four_promp0\proj]
+2026-08-25 00:52:51,710 - INFO - Context ready: 408 chars
+2026-08-25 00:52:51,710 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:52:51,710 - INFO - Plan received (173 chars)
+2026-08-25 00:52:51,710 - INFO - Executing plan...
+2026-08-25 00:52:51,877 - INFO - Plan executed — files written: []
+2026-08-25 00:52:51,877 - INFO - Requesting final summary from LLM...
+2026-08-25 00:52:51,877 - INFO - Final received (129 chars)
+2026-08-25 00:52:51,877 - INFO - Completing session...
+2026-08-25 00:52:51,877 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:57:09,855 - INFO - RUN START — task='а есть что улучшить?'  root=C:\dev\artemis  model=qwen/qwen3.5-9b  session=20260824-201012-a4bf94  thinking=off
+2026-08-25 00:57:11,965 - INFO - MODEL  qwen/qwen3.5-9b  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:57:11,974 - INFO - [CONTEXT_LAYERS_LOADED] {'canon_sources': ['C:\\Users\\Paymi\\.claude\\CLAUDE.md'], 'skills_selected': [], 'total_bytes': 3466}
+2026-08-25 00:57:12,908 - INFO - Project has 124 files  [root=C:\dev\artemis]
+2026-08-25 00:57:12,909 - INFO - Large project — running file selection phase...
+2026-08-25 00:57:12,911 - INFO - [LLM_CALL_START] {'phase': 'file_request', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:57:20,002 - INFO - [LLM_CALL_END] {'phase': 'file_request', 'attempt': 1, 'ok': True, 'duration_ms': 7089}
+2026-08-25 00:57:20,006 - WARNING - Requested file not found, skipping: agent/orchestrator/orchestrator.py
+2026-08-25 00:57:20,007 - INFO - Selected 12 files: ['C:/dev/artemis/ARCHITECTURE.md', 'C:/dev/artemis/README.md', 'C:/dev/artemis/docs/USER_INSTRUCTIONS.md', 'C:/dev/artemis/.ai/rules/project.md', 'C:/dev/artemis/main.py', 'C:/dev/artemis/api/server.py', 'C:/dev/artemis/config/manager.py', 'C:/dev/artemis/memory/manager.py', 'C:/dev/artemis/schema/final_enforcer.py', 'C:/dev/artemis/tools/registry.py', 'C:/dev/artemis/requirements.txt', 'C:/dev/artemis/.github/workflows/ci.yml']
+2026-08-25 00:57:20,037 - INFO - Context ready: 12349 chars
+2026-08-25 00:57:20,038 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:57:20,039 - INFO - [LLM_CALL_START] {'phase': 'plan', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:57:29,233 - INFO - [LLM_CALL_END] {'phase': 'plan', 'attempt': 1, 'ok': True, 'duration_ms': 9192}
+2026-08-25 00:57:29,234 - INFO - Plan received (607 chars)
+2026-08-25 00:57:29,235 - INFO - Executing plan...
+2026-08-25 00:57:29,236 - INFO - [REASONING_SUMMARY] {'response_type': 'plan'}
+2026-08-25 00:57:29,237 - INFO - [STEP_START] {'index': 0, 'action': 'READ', 'path': 'orchestrator/orchestrator.py'}
+2026-08-25 00:57:29,245 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'orchestrator/orchestrator.py'}
+2026-08-25 00:57:29,248 - INFO - [TOOL_RESULT] {'content': 'import json\r\nimport threading\r\nfrom pathlib import Path\r\n\r\nfrom core.path_sandbox import PathSandbox\r\nfrom core.context_budget import ContextBudget\r\nfrom events.bus import EventBus\r\nfrom events.event_… [13566 chars]', 'truncated': False}
+2026-08-25 00:57:29,250 - INFO - [STEP_DONE] {'index': 0, 'action': 'READ', 'path': 'orchestrator/orchestrator.py', 'status': 'ok'}
+2026-08-25 00:57:29,258 - INFO - [STEP_START] {'index': 1, 'action': 'READ', 'path': 'agent/runner.py'}
+2026-08-25 00:57:29,264 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'agent/runner.py'}
+2026-08-25 00:57:29,267 - INFO - [TOOL_RESULT] {'content': '"""\r\nAgent runner — all agent execution logic.\r\nImported by the API server; no CLI prompts here.\r\n"""\r\n\r\nimport fnmatch\r\nimport threading\r\nimport time\r\nfrom pathlib import Path\r\n\r\nfrom agent.code_stri… [31810 chars]', 'truncated': False}
+2026-08-25 00:57:29,268 - INFO - [STEP_DONE] {'index': 1, 'action': 'READ', 'path': 'agent/runner.py', 'status': 'ok'}
+2026-08-25 00:57:29,274 - INFO - [STEP_START] {'index': 2, 'action': 'READ', 'path': 'core/path_sandbox.py'}
+2026-08-25 00:57:29,281 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'core/path_sandbox.py'}
+2026-08-25 00:57:29,284 - INFO - [TOOL_RESULT] {'content': 'from pathlib import Path\r\n\r\n\r\nclass PathSandboxError(Exception):\r\n    pass\r\n\r\n\r\nclass PathSandbox:\r\n    def __init__(self, project_root: str | Path):\r\n        self._root = Path(project_root).resolve()… [531 chars]', 'truncated': False}
+2026-08-25 00:57:29,285 - INFO - [STEP_DONE] {'index': 2, 'action': 'READ', 'path': 'core/path_sandbox.py', 'status': 'ok'}
+2026-08-25 00:57:29,292 - INFO - [STEP_START] {'index': 3, 'action': 'READ', 'path': 'core/context_budget.py'}
+2026-08-25 00:57:29,298 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'core/context_budget.py'}
+2026-08-25 00:57:29,301 - INFO - [TOOL_RESULT] {'content': 'class ContextBudget:\r\n    def __init__(self, max_bytes: int):\r\n        if max_bytes <= 0:\r\n            raise ValueError("max_bytes must be positive")\r\n        self._max_bytes = max_bytes\r\n        self… [865 chars]', 'truncated': False}
+2026-08-25 00:57:29,302 - INFO - [STEP_DONE] {'index': 3, 'action': 'READ', 'path': 'core/context_budget.py', 'status': 'ok'}
+2026-08-25 00:57:29,309 - INFO - [STEP_START] {'index': 4, 'action': 'READ', 'path': 'events/bus.py'}
+2026-08-25 00:57:29,314 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'events/bus.py'}
+2026-08-25 00:57:29,317 - INFO - [TOOL_RESULT] {'content': 'from collections.abc import Callable\r\nfrom events.event_types import Event\r\n\r\n\r\nclass EventBus:\r\n    def __init__(self, on_post: Callable[["Event"], None] | None = None):\r\n        self._events: list[E… [458 chars]', 'truncated': False}
+2026-08-25 00:57:29,318 - INFO - [STEP_DONE] {'index': 4, 'action': 'READ', 'path': 'events/bus.py', 'status': 'ok'}
+2026-08-25 00:57:29,341 - INFO - [STEP_START] {'index': 5, 'action': 'READ', 'path': 'logger/py_logger.py'}
+2026-08-25 00:57:29,348 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'logger/py_logger.py'}
+2026-08-25 00:57:29,350 - INFO - [TOOL_RESULT] {'content': 'file not found: logger/py_logger.py', 'truncated': False}
+2026-08-25 00:57:29,351 - INFO - [EXEC_STEP_FAILED] {'action': 'READ', 'path': 'logger/py_logger.py', 'reason': 'file not found: logger/py_logger.py'}
+2026-08-25 00:57:29,359 - INFO - [STEP_DONE] {'index': 5, 'action': 'READ', 'path': 'logger/py_logger.py', 'status': 'skipped'}
+2026-08-25 00:57:29,366 - INFO - Plan executed — files written: []
+2026-08-25 00:57:29,367 - INFO - Requesting final summary from LLM...
+2026-08-25 00:57:29,368 - INFO - [LLM_CALL_START] {'phase': 'final', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 00:57:36,018 - INFO - [LLM_CALL_END] {'phase': 'final', 'attempt': 1, 'ok': True, 'duration_ms': 6647}
+2026-08-25 00:57:36,020 - INFO - Final received (278 chars)
+2026-08-25 00:57:36,021 - INFO - Completing session...
+2026-08-25 00:57:36,022 - INFO - [REASONING_SUMMARY] {'response_type': 'final'}
+2026-08-25 00:57:36,023 - INFO - [SESSION_END] {'summary': "Found missing file 'logger/py_logger.py' causing [EXEC_STEP_FAILED] in execution log; no other gaps detected in codebase.", 'files_written': []}
+2026-08-25 00:57:36,025 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:57:36,032 - SUCCESS - RUN COMPLETE — succeeded
+2026-08-25 00:57:56,428 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:57:56,430 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-27\test_plan_repair_recovers_from0\proj]
+2026-08-25 00:57:56,432 - INFO - Context ready: 76 chars
+2026-08-25 00:57:56,432 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:57:56,432 - INFO - Plan received (102 chars)
+2026-08-25 00:57:56,432 - INFO - Executing plan...
+2026-08-25 00:57:56,433 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'MCP', 'VALIDATE', 'DELETE', 'WRITE', 'READ'}
+2026-08-25 00:57:56,433 - INFO - Plan executed — files written: []
+2026-08-25 00:57:56,433 - INFO - Requesting final summary from LLM...
+2026-08-25 00:57:56,433 - INFO - Final received (131 chars)
+2026-08-25 00:57:56,433 - INFO - Completing session...
+2026-08-25 00:57:56,433 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:57:56,444 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:57:56,446 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-27\test_final_repair_recovers_fro0\proj]
+2026-08-25 00:57:56,448 - INFO - Context ready: 76 chars
+2026-08-25 00:57:56,448 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:57:56,448 - INFO - Plan received (70 chars)
+2026-08-25 00:57:56,448 - INFO - Executing plan...
+2026-08-25 00:57:56,449 - INFO - Plan executed — files written: []
+2026-08-25 00:57:56,449 - INFO - Requesting final summary from LLM...
+2026-08-25 00:57:56,449 - INFO - Final received (142 chars)
+2026-08-25 00:57:56,449 - INFO - Completing session...
+2026-08-25 00:57:56,449 - WARNING - Final repair attempt 1/1: final.data.files_written does not reflect actual execution — declared but not written: ['ghost.txt']
+2026-08-25 00:57:56,449 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 00:57:56,458 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 00:57:56,460 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-27\test_plan_repair_is_bounded_no0\proj]
+2026-08-25 00:57:56,462 - INFO - Context ready: 76 chars
+2026-08-25 00:57:56,463 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 00:57:56,463 - INFO - Plan received (102 chars)
+2026-08-25 00:57:56,463 - INFO - Executing plan...
+2026-08-25 00:57:56,463 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'MCP', 'VALIDATE', 'DELETE', 'WRITE', 'READ'}
+2026-08-25 00:57:56,463 - ERROR - Plan repair exhausted after 1 attempt(s)
+2026-08-25 01:01:35,791 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 01:01:35,794 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-28\test_plan_repair_recovers_from0\proj]
+2026-08-25 01:01:35,796 - INFO - Context ready: 76 chars
+2026-08-25 01:01:35,797 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 01:01:35,797 - INFO - Plan received (102 chars)
+2026-08-25 01:01:35,797 - INFO - Executing plan...
+2026-08-25 01:01:35,797 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'DELETE', 'VALIDATE', 'READ', 'MCP', 'WRITE'}
+2026-08-25 01:01:35,797 - INFO - Plan executed — files written: []
+2026-08-25 01:01:35,798 - INFO - Requesting final summary from LLM...
+2026-08-25 01:01:35,798 - INFO - Final received (131 chars)
+2026-08-25 01:01:35,798 - INFO - Completing session...
+2026-08-25 01:01:35,798 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 01:01:35,807 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 01:01:35,810 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-28\test_final_repair_recovers_fro0\proj]
+2026-08-25 01:01:35,811 - INFO - Context ready: 76 chars
+2026-08-25 01:01:35,811 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 01:01:35,811 - INFO - Plan received (70 chars)
+2026-08-25 01:01:35,811 - INFO - Executing plan...
+2026-08-25 01:01:35,812 - INFO - Plan executed — files written: []
+2026-08-25 01:01:35,812 - INFO - Requesting final summary from LLM...
+2026-08-25 01:01:35,812 - INFO - Final received (142 chars)
+2026-08-25 01:01:35,812 - INFO - Completing session...
+2026-08-25 01:01:35,812 - WARNING - Final repair attempt 1/1: final.data.files_written does not reflect actual execution — declared but not written: ['ghost.txt']
+2026-08-25 01:01:35,812 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 01:01:35,821 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 01:01:35,823 - INFO - Project has 1 files  [root=C:\Users\Paymi\AppData\Local\Temp\pytest-of-Paymi\pytest-28\test_plan_repair_is_bounded_no0\proj]
+2026-08-25 01:01:35,825 - INFO - Context ready: 76 chars
+2026-08-25 01:01:35,825 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 01:01:35,825 - INFO - Plan received (102 chars)
+2026-08-25 01:01:35,825 - INFO - Executing plan...
+2026-08-25 01:01:35,825 - WARNING - Plan repair attempt 1/1: steps[0].action 'BOGUS' not in {'DELETE', 'VALIDATE', 'READ', 'MCP', 'WRITE'}
+2026-08-25 01:01:35,826 - ERROR - Plan repair exhausted after 1 attempt(s)
+2026-08-25 01:06:23,345 - INFO - RUN START — task='а есть что улучшить?'  root=C:\dev\artemis  model=qwen/qwen3.5-9b  session=20260824-201012-a4bf94  thinking=off
+2026-08-25 01:06:25,450 - INFO - MODEL  qwen/qwen3.5-9b  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-08-25 01:06:25,460 - INFO - [CONTEXT_LAYERS_LOADED] {'canon_sources': ['C:\\Users\\Paymi\\.claude\\CLAUDE.md'], 'skills_selected': [], 'total_bytes': 3466}
+2026-08-25 01:06:26,447 - INFO - Project has 125 files  [root=C:\dev\artemis]
+2026-08-25 01:06:26,448 - INFO - Large project — running file selection phase...
+2026-08-25 01:06:26,450 - INFO - [LLM_CALL_START] {'phase': 'file_request', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 01:06:33,486 - INFO - [LLM_CALL_END] {'phase': 'file_request', 'attempt': 1, 'ok': True, 'duration_ms': 7034}
+2026-08-25 01:06:33,489 - WARNING - Requested file not found, skipping: agent/orchestrator.py
+2026-08-25 01:06:33,489 - INFO - Selected 12 files: ['C:/dev/artemis/ARCHITECTURE.md', 'C:/dev/artemis/README.md', 'C:/dev/artemis/docs/USER_INSTRUCTIONS.md', 'C:/dev/artemis/.ai/rules/project.md', 'C:/dev/artemis/main.py', 'C:/dev/artemis/api/server.py', 'C:/dev/artemis/config/manager.py', 'C:/dev/artemis/memory/manager.py', 'C:/dev/artemis/schema/final_enforcer.py', 'C:/dev/artemis/tools/registry.py', 'C:/dev/artemis/requirements.txt', 'C:/dev/artemis/.github/workflows/ci.yml']
+2026-08-25 01:06:33,515 - INFO - Context ready: 12570 chars
+2026-08-25 01:06:33,516 - INFO - Requesting plan from LLM (plan_max_tokens=8192)...
+2026-08-25 01:06:33,517 - INFO - [LLM_CALL_START] {'phase': 'plan', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 01:06:42,908 - INFO - [LLM_CALL_END] {'phase': 'plan', 'attempt': 1, 'ok': True, 'duration_ms': 9390}
+2026-08-25 01:06:42,910 - INFO - Plan received (693 chars)
+2026-08-25 01:06:42,911 - INFO - Executing plan...
+2026-08-25 01:06:42,912 - INFO - [REASONING_SUMMARY] {'response_type': 'plan'}
+2026-08-25 01:06:42,913 - INFO - [STEP_START] {'index': 0, 'action': 'READ', 'path': 'orchestrator/orchestrator.py'}
+2026-08-25 01:06:42,924 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'orchestrator/orchestrator.py'}
+2026-08-25 01:06:42,927 - INFO - [TOOL_RESULT] {'content': 'import json\r\nimport threading\r\nfrom pathlib import Path\r\n\r\nfrom core.path_sandbox import PathSandbox\r\nfrom core.context_budget import ContextBudget\r\nfrom events.bus import EventBus\r\nfrom events.event_… [13267 chars]', 'truncated': False}
+2026-08-25 01:06:42,928 - INFO - [STEP_DONE] {'index': 0, 'action': 'READ', 'path': 'orchestrator/orchestrator.py', 'status': 'ok'}
+2026-08-25 01:06:42,936 - INFO - [STEP_START] {'index': 1, 'action': 'READ', 'path': 'agent/runner.py'}
+2026-08-25 01:06:42,942 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'agent/runner.py'}
+2026-08-25 01:06:42,945 - INFO - [TOOL_RESULT] {'content': '"""\r\nAgent runner — all agent execution logic.\r\nImported by the API server; no CLI prompts here.\r\n"""\r\n\r\nimport fnmatch\r\nimport threading\r\nimport time\r\nfrom pathlib import Path\r\n\r\nfrom agent.code_stri… [33004 chars]', 'truncated': False}
+2026-08-25 01:06:42,947 - INFO - [STEP_DONE] {'index': 1, 'action': 'READ', 'path': 'agent/runner.py', 'status': 'ok'}
+2026-08-25 01:06:42,955 - INFO - [STEP_START] {'index': 2, 'action': 'READ', 'path': 'core/path_sandbox.py'}
+2026-08-25 01:06:42,964 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'core/path_sandbox.py'}
+2026-08-25 01:06:42,967 - INFO - [TOOL_RESULT] {'content': 'from pathlib import Path\r\n\r\n\r\nclass PathSandboxError(Exception):\r\n    pass\r\n\r\n\r\nclass PathSandbox:\r\n    def __init__(self, project_root: str | Path):\r\n        self._root = Path(project_root).resolve()… [531 chars]', 'truncated': False}
+2026-08-25 01:06:42,968 - INFO - [STEP_DONE] {'index': 2, 'action': 'READ', 'path': 'core/path_sandbox.py', 'status': 'ok'}
+2026-08-25 01:06:42,977 - INFO - [STEP_START] {'index': 3, 'action': 'READ', 'path': 'core/context_budget.py'}
+2026-08-25 01:06:42,989 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'core/context_budget.py'}
+2026-08-25 01:06:42,991 - INFO - [TOOL_RESULT] {'content': 'class ContextBudget:\r\n    def __init__(self, max_bytes: int):\r\n        if max_bytes <= 0:\r\n            raise ValueError("max_bytes must be positive")\r\n        self._max_bytes = max_bytes\r\n        self… [865 chars]', 'truncated': False}
+2026-08-25 01:06:42,993 - INFO - [STEP_DONE] {'index': 3, 'action': 'READ', 'path': 'core/context_budget.py', 'status': 'ok'}
+2026-08-25 01:06:42,999 - INFO - [STEP_START] {'index': 4, 'action': 'READ', 'path': 'tools/read_file.py'}
+2026-08-25 01:06:43,006 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'tools/read_file.py'}
+2026-08-25 01:06:43,008 - INFO - [TOOL_RESULT] {'content': 'from core.dispatch_result import DispatchResult\r\nfrom core.context_budget import ContextBudget\r\nfrom core.path_sandbox import PathSandbox, PathSandboxError\r\n\r\n\r\ndef is_absent_read(reason: str) -> bool… [1151 chars]', 'truncated': False}
+2026-08-25 01:06:43,010 - INFO - [STEP_DONE] {'index': 4, 'action': 'READ', 'path': 'tools/read_file.py', 'status': 'ok'}
+2026-08-25 01:06:43,017 - INFO - [STEP_START] {'index': 5, 'action': 'READ', 'path': 'tools/write_file.py'}
+2026-08-25 01:06:43,022 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'tools/write_file.py'}
+2026-08-25 01:06:43,025 - INFO - [TOOL_RESULT] {'content': 'import os\r\n\r\nfrom core.dispatch_result import DispatchResult\r\nfrom core.path_sandbox import PathSandbox, PathSandboxError\r\n\r\n\r\ndef write_file(path: str, content: str, sandbox: PathSandbox) -> Dispatch… [583 chars]', 'truncated': False}
+2026-08-25 01:06:43,026 - INFO - [STEP_DONE] {'index': 5, 'action': 'READ', 'path': 'tools/write_file.py', 'status': 'ok'}
+2026-08-25 01:06:43,033 - INFO - [STEP_START] {'index': 6, 'action': 'READ', 'path': 'logger/py_logger.py'}
+2026-08-25 01:06:43,038 - INFO - [TOOL_CALL] {'tool': 'read_file', 'path': 'logger/py_logger.py'}
+2026-08-25 01:06:43,041 - INFO - [TOOL_RESULT] {'content': 'file not found: logger/py_logger.py', 'truncated': False}
+2026-08-25 01:06:43,042 - INFO - [EXEC_STEP_FAILED] {'action': 'READ', 'path': 'logger/py_logger.py', 'reason': 'file not found: logger/py_logger.py'}
+2026-08-25 01:06:43,050 - INFO - [STEP_DONE] {'index': 6, 'action': 'READ', 'path': 'logger/py_logger.py', 'status': 'skipped'}
+2026-08-25 01:06:43,055 - INFO - Plan executed — files written: []
+2026-08-25 01:06:43,056 - INFO - Requesting final summary from LLM...
+2026-08-25 01:06:43,058 - INFO - [LLM_CALL_START] {'phase': 'final', 'model': 'qwen/qwen3.5-9b', 'attempt': 1, 'max_attempts': 3}
+2026-08-25 01:06:50,829 - INFO - [LLM_CALL_END] {'phase': 'final', 'attempt': 1, 'ok': True, 'duration_ms': 7769}
+2026-08-25 01:06:50,831 - INFO - Final received (479 chars)
+2026-08-25 01:06:50,831 - INFO - Completing session...
+2026-08-25 01:06:50,832 - INFO - [REASONING_SUMMARY] {'response_type': 'final'}
+2026-08-25 01:06:50,834 - INFO - [SESSION_END] {'summary': 'Код соответствует архитектуре и правилам (атомарность write, PathSandbox, финальный валидатор). Улучшения: 1) Добавить логирование в tools/write_file.py при ошибках; 2) В orchestrator.py явно обрабатывать is_absent_read из read_file.py; 3) В config/manager.py добавить проверку на существование директории перед write_raw.', 'files_written': []}
+2026-08-25 01:06:50,835 - SUCCESS - Agent finished — SUCCESS  files=[]
+2026-08-25 01:06:50,843 - SUCCESS - RUN COMPLETE — succeeded

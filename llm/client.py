@@ -1,5 +1,6 @@
 import json
 import re
+import time
 import urllib.request
 import urllib.error
 from dataclasses import dataclass, field
@@ -109,6 +110,130 @@ def get_model_context_window(model: str, base_url: str = LM_STUDIO_BASE) -> int 
     except Exception:
         pass
     return None
+
+
+_BENCH_PROMPT = (
+    "Write a short story about a cat who writes Python code. "
+    "About 200 words. Do not ask questions."
+)
+_BENCH_MAX_TOKENS_CAP = 1024
+_BENCH_MAX_TOKENS_FLOOR = 64
+
+
+def _iter_sse_json(resp):
+    """Yield parsed JSON objects from an OpenAI-style SSE stream."""
+    for raw in resp:
+        line = raw.decode("utf-8", errors="replace").strip() if isinstance(raw, bytes) else str(raw).strip()
+        if not line.startswith("data:"):
+            continue
+        chunk = line[5:].strip()
+        if chunk == "[DONE]":
+            return
+        if not chunk:
+            continue
+        try:
+            yield json.loads(chunk)
+        except json.JSONDecodeError:
+            continue
+
+
+def benchmark_generation(
+    model: str,
+    *,
+    base_url: str = LM_STUDIO_BASE,
+    temperature: float = 0.1,
+    max_tokens: int = 256,
+    timeout: int = 300,
+    enable_thinking: bool = False,
+) -> dict:
+    """Stream a short completion and return token-generation speed stats.
+
+    Speed is measured two ways:
+    - tokens_per_sec_wall: completion_tokens / total request time (includes TTFT)
+    - tokens_per_sec_gen:  completion_tokens / time after the first token
+    """
+    model = (model or "").strip()
+    if not model:
+        raise LLMError("No model specified for benchmark")
+
+    max_tokens = max(_BENCH_MAX_TOKENS_FLOOR, min(_BENCH_MAX_TOKENS_CAP, int(max_tokens)))
+
+    body: dict = {
+        "model": model,
+        "messages": [{"role": "user", "content": _BENCH_PROMPT}],
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "stream": True,
+        "stream_options": {"include_usage": True},
+    }
+    if not enable_thinking:
+        body["reasoning_effort"] = "none"
+
+    payload = json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(
+        f"{base_url}/chat/completions",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+
+    first_token_time = None
+    chunk_count = 0
+    usage: dict = {}
+
+    t0 = time.perf_counter()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            for obj in _iter_sse_json(resp):
+                choices = obj.get("choices") or []
+                if choices:
+                    delta = choices[0].get("delta") or {}
+                    piece = delta.get("content") or delta.get("reasoning_content")
+                    if piece:
+                        if first_token_time is None:
+                            first_token_time = time.perf_counter()
+                        chunk_count += 1
+                if obj.get("usage"):
+                    usage = obj["usage"]
+    except urllib.error.HTTPError as e:
+        try:
+            body_text = e.read().decode("utf-8", errors="replace")
+        except Exception:
+            body_text = ""
+        raise LLMError(f"LM Studio HTTP {e.code}: {body_text or e.reason}") from e
+    except urllib.error.URLError as e:
+        raise LLMError(f"LM Studio unreachable at {base_url}: {e}") from e
+    except Exception as e:
+        raise LLMError(f"LLM benchmark failed: {e}") from e
+    t_end = time.perf_counter()
+
+    if first_token_time is None:
+        raise LLMError(f"Model {model!r} returned no tokens")
+
+    completion_tokens = int(usage.get("completion_tokens") or chunk_count)
+    prompt_tokens = int(usage.get("prompt_tokens") or 0)
+    details = usage.get("completion_tokens_details") or {}
+    reasoning_tokens = int(details.get("reasoning_tokens") or 0)
+
+    wall_s = max(t_end - t0, 1e-9)
+    gen_s = max(t_end - first_token_time, 1e-9)
+
+    info = get_model_info(model, base_url)
+
+    return {
+        "model": model,
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
+        "reasoning_tokens": reasoning_tokens,
+        "time_to_first_token_s": round(first_token_time - t0, 3),
+        "total_wall_s": round(wall_s, 3),
+        "generation_s": round(gen_s, 3),
+        "tokens_per_sec_wall": round(completion_tokens / wall_s, 2),
+        "tokens_per_sec_gen": round(completion_tokens / gen_s, 2),
+        "quantization": (info.quantization if info else "") or "",
+        "loaded_context_length": info.loaded_context_length if info else None,
+        "architecture": (info.architecture if info else "") or "",
+    }
 
 
 def chat(

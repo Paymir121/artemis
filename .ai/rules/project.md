@@ -119,6 +119,7 @@ py_logger.complete("...")  # уровень 11
 | `ParseError` на Phase 1 | LLM вернул не-JSON или think-блок не вырезан | `llm/client.py:_clean()` |
 | `ValidationError` на Phase 1 | Отсутствует `affected_files` или неверный `action` | `schema/validator.py` |
 | `SandboxViolation` | LLM попытался записать за пределы project_root | `core/path_sandbox.py` |
+| `EXEC_STEP_FAILED` на READ missing file | LLM угадал несуществующий путь (например `config/config.json`) | Шаг `skipped`, run продолжается; валит run только WRITE/sandbox |
 | 409 на PUT /config | Агент работает, изменения заблокированы | Дождаться завершения run |
 | LM Studio unreachable | `base_url` в конфиге или LM Studio не запущен | `llm/client.py:LLMError` |
 | WebSocket не подключается | Сервер не запущен или неверный порт | `config.json → api.port` |
