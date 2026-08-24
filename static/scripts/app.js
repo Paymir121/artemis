@@ -11,7 +11,10 @@ function setStatus(s) {
     const badge = $("statusBadge");
     if (!badge) return;
     badge.className = `status-badge ${s}`;
-    const labels = { idle: "Ожидание", running: "Выполняется", succeeded: "Готово", failed: "Ошибка" };
+    const labels = {
+        idle: "Ожидание", running: "Выполняется", succeeded: "Готово",
+        failed: "Ошибка", cancelled: "Отменено",
+    };
     badge.innerHTML = `<span class="status-dot"></span>${labels[s] || s}`;
 }
 
@@ -20,17 +23,38 @@ async function pollStatus() {
         const r = await fetch("/status");
         const d = await r.json();
         setStatus(d.status);
-        const runBtn = $("runBtn");
+        const runBtn    = $("runBtn");
+        const cancelBtn = $("cancelBtn");
         if (d.status === "running") {
             if (runBtn) runBtn.disabled = true;
+            if (cancelBtn) cancelBtn.style.display = "";
             if (!_pollTimer) _pollTimer = setInterval(pollStatus, 2000);
         } else {
             if (runBtn) runBtn.disabled = false;
+            if (cancelBtn) cancelBtn.style.display = "none";
             if (_pollTimer) { clearInterval(_pollTimer); _pollTimer = null; }
         }
         renderResults(d);
         await pollSteps();
     } catch (_) {}
+}
+
+async function cancelAgent() {
+    const cancelBtn = $("cancelBtn");
+    if (cancelBtn) cancelBtn.disabled = true;
+    try {
+        const r = await fetch("/run", { method: "DELETE" });
+        if (r.ok) {
+            showMsg("runMsg", "", "Останавливается после текущего шага…");
+        } else {
+            const d = await r.json().catch(() => ({}));
+            showMsg("runMsg", "danger", d.detail || `Ошибка ${r.status}`);
+        }
+    } catch (e) {
+        showMsg("runMsg", "danger", "Ошибка запроса: " + e.message);
+    } finally {
+        if (cancelBtn) cancelBtn.disabled = false;
+    }
 }
 
 // ── Results card ──────────────────────────────────────────────────────────
@@ -171,6 +195,7 @@ async function runAgent() {
         if (r.ok) {
             showMsg("runMsg", "", "");
             setStatus("running");
+            window.ArtemisFeed?.reset();
             $("runBtn").disabled = true;
             _pollTimer = setInterval(pollStatus, 2000);
         } else {

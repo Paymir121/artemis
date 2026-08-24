@@ -107,6 +107,12 @@
                     <i class="fas fa-plug me-1"></i> MCP
                 </button>
             </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" data-bs-toggle="tab"
+                        data-bs-target="#tab-layers" type="button">
+                    <i class="fas fa-layer-group me-1"></i> Слои контекста
+                </button>
+            </li>
         </ul>
 
         <div class="tab-content">
@@ -485,6 +491,84 @@
                             </button>
                             <span id="msg-mcp" class="alert-sm"></span>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Слои контекста ─────────────────────────────────────── -->
+            <div class="tab-pane fade" id="tab-layers">
+                <div class="page-card">
+                    <div class="page-card-header">
+                        <span class="page-card-title">Слоистый контекст — канон, skills, память «из коробки»</span>
+                    </div>
+                    <div class="page-card-body">
+                        <div class="page-alert page-alert-info mb-3">
+                            <i class="fas fa-magnifying-glass-chart me-2"></i>
+                            <span id="layersDetectedText">Загрузка...</span>
+                        </div>
+                        <div class="d-flex justify-content-end mb-3">
+                            <button type="button" class="btn-secondary btn-sm" onclick="rescanContextLayers()">
+                                <i class="fas fa-sync-alt me-1"></i> Пересканировать окружение
+                            </button>
+                        </div>
+
+                        <form id="form-context_layers">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Статус</label>
+                                <select class="form-select" name="enabled">
+                                    <option value="true">Включено</option>
+                                    <option value="false">Выключено</option>
+                                </select>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Max canon bytes</label>
+                                    <input class="form-control" type="number" name="max_canon_bytes"
+                                           min="500" step="500" placeholder="4000">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Max skills injected</label>
+                                    <input class="form-control" type="number" name="max_skills_injected"
+                                           min="0" step="1" placeholder="3">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Max skill bytes</label>
+                                    <input class="form-control" type="number" name="max_skill_bytes"
+                                           min="200" step="200" placeholder="2000">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Импортируемые файлы канона (по одному пути на строку)</label>
+                                <textarea class="form-control" id="layersCanonFiles" rows="3"
+                                          style="font-family:Consolas,monospace;font-size:12px"
+                                          placeholder="C:\Users\you\.claude\CLAUDE.md"></textarea>
+                            </div>
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Импортируемые папки skills (по одной на строку)</label>
+                                <textarea class="form-control" id="layersSkillsDirs" rows="3"
+                                          style="font-family:Consolas,monospace;font-size:12px"
+                                          placeholder="C:\Users\you\.claude\skills"></textarea>
+                            </div>
+
+                            <div class="page-alert page-alert-info mb-4">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Свой профиль Artemis подхватывается всегда, без настройки:
+                                <code>~/.artemis/ARTEMIS.md</code> (глобальный канон) и
+                                <code>~/.artemis/skills/</code>. В самом проекте — его
+                                <code>ARTEMIS.md</code> / <code>AGENTS.md</code> / <code>CLAUDE.md</code>, если есть
+                                (переиспользуется, отдельный файл не обязателен). Импорт выше — опциональные
+                                внешние источники, только на чтение.
+                            </div>
+
+                            <div class="d-flex align-items-center gap-3">
+                                <button type="button" class="btn-blue" onclick="saveContextLayers()">
+                                    <i class="fas fa-save me-1"></i> Сохранить
+                                </button>
+                                <span id="msg-context_layers" class="alert-sm"></span>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>

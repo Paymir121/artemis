@@ -27,9 +27,6 @@ def _validate_plan(obj: dict) -> None:
     data = _require_dict(obj, "data")
     steps = _require_list(data, "steps")
 
-    if len(steps) == 0:
-        raise ValidationError("plan.data.steps must not be empty")
-
     has_write = False
     for i, step in enumerate(steps):
         if not isinstance(step, dict):

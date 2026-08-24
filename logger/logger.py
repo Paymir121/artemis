@@ -10,6 +10,8 @@ from collections import deque
 from datetime import datetime
 from pathlib import Path
 
+from logger.broadcast import get_main_loop
+
 # ── Module-level singletons shared with the API server ────────────────────
 LOG_BUFFER: deque[str] = deque(maxlen=2000)
 WS_CLIENTS: set = set()   # FastAPI WebSocket objects registered by /ws/logs
@@ -24,17 +26,23 @@ def _get_log_dir() -> Path:
 
 
 def push_log(line: str) -> None:
-    """Store line in buffer and broadcast to all connected WebSocket clients."""
+    """Store line in buffer and broadcast to all connected WebSocket clients.
+
+    push_log() is called from py_logger.* anywhere in the codebase, including
+    from inside run_agent() — a worker thread with no running asyncio loop of
+    its own. asyncio.get_running_loop() would raise RuntimeError there, so we
+    dispatch onto the captured main loop via run_coroutine_threadsafe() instead.
+    """
     line = line.rstrip()
     if not line:
         return
     LOG_BUFFER.append(line)
+    loop = get_main_loop()
+    if loop is None:
+        return
     for ws in list(WS_CLIENTS):
         try:
-            loop = asyncio.get_running_loop()
-            loop.create_task(ws.send_text(line))
-        except RuntimeError:
-            pass
+            asyncio.run_coroutine_threadsafe(ws.send_text(line), loop)
         except Exception:
             pass
 

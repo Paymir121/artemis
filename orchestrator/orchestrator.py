@@ -1,4 +1,5 @@
 import json
+import threading
 from pathlib import Path
 
 from core.path_sandbox import PathSandbox
@@ -9,7 +10,7 @@ from events.event_types import (
     REASONING_SUMMARY, TOOL_CALL, TOOL_RESULT,
     CONTEXT_TRUNCATED, COMPILE_CHECK_DONE,
     EXEC_STEP_FAILED, ERROR, SESSION_END,
-    STEP_START, STEP_DONE,
+    STEP_START, STEP_DONE, RUN_CANCELLED,
 )
 from memory.manager import MemoryManager, MemoryWriteDenied
 from schema.parser import parse_response, ParseError
@@ -24,6 +25,7 @@ class Orchestrator:
     FAILED    = "FAILED"
     ABORTED   = "ABORTED"
     COMPLETED = "COMPLETED"
+    CANCELLED = "CANCELLED"
 
     def __init__(
         self,
@@ -33,15 +35,18 @@ class Orchestrator:
         sandbox: PathSandbox,
         budget: ContextBudget,
         project_root: str | Path,
+        cancel_event: "threading.Event | None" = None,
     ):
-        self._registry = registry
-        self._memory   = memory
-        self._bus      = bus
-        self._sandbox  = sandbox
-        self._budget   = budget
-        self._root     = Path(project_root).resolve()
-        self._state    = self.EXECUTING
+        self._registry      = registry
+        self._memory        = memory
+        self._bus           = bus
+        self._sandbox       = sandbox
+        self._budget        = budget
+        self._root          = Path(project_root).resolve()
+        self._cancel_event  = cancel_event
+        self._state         = self.EXECUTING
         self._written: list[str] = []
+        self._compile_checked: set[str] = set()
         self._pending_memory: dict = {}
         self._step_index = 0
         # event cardinality guards
@@ -108,7 +113,20 @@ class Orchestrator:
 
         return True
 
+    def _is_cancelled(self) -> bool:
+        """Cooperative cancellation check — not preemptive. A step already in
+        flight (e.g. a blocking LLM/tool call) always finishes; this only stops
+        the *next* one from starting."""
+        if self._cancel_event is None or not self._cancel_event.is_set():
+            return False
+        if self._state == self.EXECUTING:
+            self._state = self.CANCELLED
+            self._bus.post(Event(kind=RUN_CANCELLED, data={}))
+        return True
+
     def _execute_step(self, step: dict) -> bool:
+        if self._is_cancelled():
+            return False
         action = step["action"]
         path   = step["path"]
         idx    = self._step_index
@@ -187,16 +205,21 @@ class Orchestrator:
             self._bus.post(Event(kind=EXEC_STEP_FAILED, data={"action": "VALIDATE", "path": path, "reason": result.content}))
             self._state = self.FAILED
             return False
+        canonical = self._canonical_path(path)
+        if canonical is not None:
+            self._compile_checked.add(canonical)
         return True
 
     def _run_compile_check(self) -> bool:
         if self._state != self.EXECUTING:
             return False
-        py_files = [p for p in self._written if p.endswith(".py")]
-        if not py_files:
+        # Skip files that already got an explicit VALIDATE step — no need to
+        # py_compile them a second time in this final sweep.
+        pending = [p for p in self._written if p.endswith(".py") and p not in self._compile_checked]
+        if not pending:
             return True
         result = self._registry.dispatch(
-            "compile_check", {"paths": self._written}, self._sandbox, "VALIDATION", self._budget
+            "compile_check", {"paths": pending}, self._sandbox, "VALIDATION", self._budget
         )
         parsed = json.loads(result.content)
         if not self._compile_check_done_emitted:
@@ -207,6 +230,15 @@ class Orchestrator:
             return False
         return True
 
+    def abort(self, reason: str) -> None:
+        """Terminally fail the run. Call after repair retries (agent/runner.py)
+        are exhausted for a final response that keeps failing _ingest_final —
+        _ingest_final itself no longer aborts on a bad response, so a retry
+        with a corrected final_raw can still call complete() again. Idempotent."""
+        if self._state == self.EXECUTING:
+            self._state = self.ABORTED
+            self._bus.post(Event(kind=ERROR, data={"message": f"Aborted: {reason}"}))
+
     def _ingest_final(self, raw: str) -> bool:
         if self._state != self.EXECUTING:
             return False
@@ -215,7 +247,9 @@ class Orchestrator:
             validate_response(obj)
             enforce_final(obj, self._written)
         except (ParseError, ValidationError) as e:
-            self._state = self.ABORTED
+            # Stays EXECUTING (not ABORTED) — a corrected final_raw can be
+            # retried via complete() again; the caller decides when to give
+            # up and call abort() instead.
             self._bus.post(Event(kind=ERROR, data={"message": str(e)}))
             return False
 
@@ -239,11 +273,14 @@ class Orchestrator:
                 return False
         return True
 
-    def _track_written(self, path: str) -> None:
+    def _canonical_path(self, path: str) -> str | None:
         try:
             resolved = self._sandbox.validate(path)
-            posix = to_posix_relative(resolved, self._root)
+            return to_posix_relative(resolved, self._root)
         except Exception:
-            return
-        if posix not in self._written:
+            return None
+
+    def _track_written(self, path: str) -> None:
+        posix = self._canonical_path(path)
+        if posix is not None and posix not in self._written:
             self._written.append(posix)

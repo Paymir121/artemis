@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 
@@ -23,7 +24,9 @@ class MemoryManager:
             )
         path = self._resolve(filename)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(content, encoding="utf-8")
+        os.replace(tmp, path)
 
     def _resolve(self, filename: str) -> Path:
         resolved = (self._dir / filename).resolve()

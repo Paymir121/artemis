@@ -75,18 +75,26 @@ Phase 4  Session complete
 ```python
 @dataclass(frozen=True)
 class ConfigSnapshot:
-    base_url, model, temperature, max_tokens, timeout, enable_thinking  # LLM
-    context_max_bytes, max_file_bytes, max_context_bytes
+    base_url, model, temperature, max_tokens, plan_max_tokens, timeout, enable_thinking  # LLM
+    use_structured_output                       # off by default — see llm/prompts.py PLAN_JSON_SCHEMA
+    read_file_budget_bytes                      # context.max_bytes — feeds the read_file tool's ContextBudget
+    max_file_bytes
+    phase0_context_bytes                        # context.max_context_bytes — caps Phase-0 prompt assembly
     large_project_threshold, mega_project_threshold
     strip_comments, use_symbol_index, ignored_patterns, events_compress_threshold
-    llm_retries
+    llm_retries, repair_retries                 # repair_retries: bounded plan/final repair-loop attempts
     api_host, api_port
     work_dir                                    # default project root
     prompts_enabled, system_prefix              # prepended to plan system prompt
     routing_mode, routing_easy, routing_medium  # model routing
     routing_hard, routing_classifier
     mcp_servers                                 # tuple of MCP server configs
+    mcp_init_timeout_seconds, mcp_call_timeout_seconds
 ```
+
+Note: `read_file_budget_bytes`/`phase0_context_bytes` are Python-side attribute names only — the
+underlying `config.json` keys stay `context.max_bytes`/`context.max_context_bytes` for backward
+compatibility with existing config files.
 
 Агент получает снимок конфига в момент запуска и **не читает config.json** в процессе работы.
 Изменить конфиг во время работы агента нельзя (API возвращает 409).
@@ -162,4 +170,4 @@ STAGE_PERMISSIONS = {
 7. **Один concurrent run** — защита через asyncio.Lock в api/server.py.
 8. **Промпты без `/nothink` только при enable_thinking=True** — не наоборот.
 9. **Context compression**: входной лог обрезается до 12 000 символов, max_tokens=600; при ошибке — dumb truncation до 8 000 символов.
-10. **MCP-серверы запускаются через STDIO subprocess**; таймаут инициализации 10 сек.
+10. **MCP-серверы запускаются через STDIO subprocess**; таймаут инициализации `mcp.init_timeout_seconds` (по умолчанию 10 сек), таймаут вызова инструмента `mcp.call_timeout_seconds` (по умолчанию 30 сек) — оба реально применяются в `tools/mcp_client.py`. Один subprocess на сервер переиспользуется в рамках прогона через `tools/mcp_pool.py`, а не создаётся заново на каждый вызов.

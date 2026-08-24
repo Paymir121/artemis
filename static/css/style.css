@@ -118,10 +118,72 @@ body {
 .status-badge.succeeded .status-dot { background: #26A635; }
 .status-badge.failed  { background: rgba(229,42,45,0.1); color: #E52A2D; }
 .status-badge.failed  .status-dot  { background: #E52A2D; }
+.status-badge.cancelled { background: #fff7e6; color: #b88600; }
+.status-badge.cancelled .status-dot { background: #b88600; }
 
 @keyframes pulse {
     0%, 100% { opacity: 1; }
     50%       { opacity: 0.4; }
+}
+
+.current-action {
+    font-size: 12px;
+    color: #8B949E;
+    max-width: 320px;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* === LIVE ACTION FEED === */
+.feed-list {
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 10px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.feed-empty {
+    font-size: 13px;
+    padding: 8px 0;
+}
+
+.feed-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 3px 0;
+    animation: feedIn 0.15s ease-out;
+}
+
+.feed-line i {
+    width: 16px;
+    text-align: center;
+    margin-top: 2px;
+    flex-shrink: 0;
+    color: #8B949E;
+}
+
+.feed-line.feed-error i     { color: #E52A2D; }
+.feed-line.feed-success i   { color: #26A635; }
+.feed-line.feed-llm i       { color: #0066FF; }
+.feed-line.feed-cancelled i { color: #b88600; }
+
+.feed-line.feed-error .feed-text     { color: #E52A2D; }
+.feed-line.feed-success .feed-text   { color: #26A635; }
+.feed-line.feed-cancelled .feed-text { color: #b88600; }
+
+.feed-text { color: #242731; word-break: break-word; }
+.feed-text .feed-path { font-family: Consolas, monospace; font-size: 12px; color: #454B57; }
+
+@keyframes feedIn {
+    from { opacity: 0; transform: translateY(-2px); }
+    to   { opacity: 1; transform: translateY(0); }
 }
 
 /* === CARDS === */
@@ -202,6 +264,21 @@ body {
     font-size: 12px;
     cursor: pointer;
 }
+
+.btn-danger {
+    background: #FFFFFF;
+    color: #E52A2D;
+    border: 1px solid #F3B4B4;
+    border-radius: 8px;
+    padding: 7px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+.btn-danger:hover { background: #FFF2F2; border-color: #E52A2D; }
+.btn-danger:active { background: #FFE0E0 !important; }
+.btn-danger:disabled { background: #F2F4F6; border-color: #D0D3DB; color: #7E7E7E; cursor: not-allowed; }
 
 /* === INPUTS === */
 textarea.form-control,

@@ -1,0 +1,15 @@
+Metadata-Version: 2.4
+Name: artemis
+Version: 0.3.0
+Summary: Artemis: Lapti core + web + desktop — agent hub, canon installer, knowledge vault.
+Requires-Python: >=3.11
+Provides-Extra: web
+Requires-Dist: fastapi>=0.110.0; extra == "web"
+Requires-Dist: uvicorn[standard]>=0.29.0; extra == "web"
+Requires-Dist: aiofiles>=23.0.0; extra == "web"
+Provides-Extra: desktop
+Requires-Dist: PySide6>=6.6.0; extra == "desktop"
+Provides-Extra: dev
+Requires-Dist: pyinstaller>=6.0.0; extra == "dev"
+Provides-Extra: all
+Requires-Dist: artemis[desktop,dev,web]; extra == "all"

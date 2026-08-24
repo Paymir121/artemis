@@ -119,15 +119,20 @@ def chat(
     max_tokens: int = 2048,
     enable_thinking: bool = False,
     base_url: str = LM_STUDIO_BASE,
+    response_format: dict | None = None,
 ) -> str:
-    payload = json.dumps({
+    body: dict = {
         "model": model,
         "messages": messages,
         "temperature": temperature,
         "max_tokens": max_tokens,
         "stream": False,
-        "enable_thinking": enable_thinking,
-    }).encode("utf-8")
+    }
+    if not enable_thinking:
+        body["reasoning_effort"] = "none"
+    if response_format is not None:
+        body["response_format"] = response_format
+    payload = json.dumps(body).encode("utf-8")
 
     req = urllib.request.Request(
         f"{base_url}/chat/completions",
@@ -139,6 +144,15 @@ def chat(
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        # A real HTTP error response (e.g. 400 for an unsupported
+        # response_format) — distinct from "server unreachable" below, and
+        # the body is what lets callers detect *why* it was rejected.
+        try:
+            body_text = e.read().decode("utf-8", errors="replace")
+        except Exception:
+            body_text = ""
+        raise LLMError(f"LM Studio HTTP {e.code}: {body_text or e.reason}") from e
     except urllib.error.URLError as e:
         raise LLMError(f"LM Studio unreachable at {base_url}: {e}") from e
     except Exception as e:

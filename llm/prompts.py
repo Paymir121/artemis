@@ -60,7 +60,7 @@ Your response MUST match this schema exactly:
 }
 
 Rules:
-- steps must not be empty
+- If the task is conversational or informational and requires no file changes (e.g. a greeting or a question about the project), respond with "steps": [] and "affected_files": [].
 - CRITICAL: if the task requires creating or modifying any files, you MUST include WRITE steps with complete file content. A plan with only READ steps accomplishes nothing — READ is only for gathering context before writing.
 - WRITE steps MUST include "content" with the COMPLETE new file content (not a diff, not a fragment — the entire file)
 - READ and VALIDATE steps must NOT include "content"
@@ -177,3 +177,112 @@ def classify_messages(task: str) -> list[dict]:
         {"role": "system", "content": CLASSIFY_SYSTEM},
         {"role": "user", "content": f"Task: {task}"},
     ]
+
+
+# ── Repair prompts ───────────────────────────────────────────────────────
+# Used when a plan/final response fails parse/validate — feeds the exact
+# rejection reason back to the LLM instead of just discarding the response.
+
+_REPAIR_PREV_MAX_CHARS = 4000
+
+
+def _truncate_for_repair(text: str) -> str:
+    if len(text) <= _REPAIR_PREV_MAX_CHARS:
+        return text
+    return text[:_REPAIR_PREV_MAX_CHARS] + "\n...(truncated)"
+
+
+def plan_repair_messages(
+    task: str,
+    project_root: str,
+    context: str,
+    previous_raw: str,
+    error: str,
+    enable_thinking: bool = False,
+    system_prefix: str = "",
+) -> list[dict]:
+    system = _apply_thinking(PLAN_SYSTEM, enable_thinking)
+    if system_prefix:
+        system = f"{system_prefix}\n\n{system}"
+    user_content = f"Project root: {project_root}\n\n"
+    if context:
+        user_content += f"Project context:\n{context}\n\n"
+    user_content += (
+        f"Task: {task}\n\n"
+        "Your previous response was rejected:\n"
+        f"{_truncate_for_repair(previous_raw)}\n\n"
+        "Rejection reason:\n"
+        f"{error}\n\n"
+        "Fix the response and reply with ONLY the corrected JSON plan."
+    )
+    return [
+        {"role": "system", "content": system},
+        {"role": "user", "content": user_content},
+    ]
+
+
+def final_repair_messages(
+    task: str,
+    files_written: list[str],
+    events_log: str,
+    previous_raw: str,
+    error: str,
+    enable_thinking: bool = False,
+) -> list[dict]:
+    return [
+        {"role": "system", "content": _apply_thinking(FINAL_SYSTEM, enable_thinking)},
+        {
+            "role": "user",
+            "content": (
+                f"Task was: {task}\n\n"
+                f"Files actually written (use these exactly): {json.dumps(files_written)}\n\n"
+                f"Execution log:\n{events_log}\n\n"
+                "Your previous response was rejected:\n"
+                f"{_truncate_for_repair(previous_raw)}\n\n"
+                "Rejection reason:\n"
+                f"{error}\n\n"
+                "Fix the response and reply with ONLY the corrected JSON final response."
+            ),
+        },
+    ]
+
+
+# ── Structured output (additive, capability-gated — see agent/runner.py's
+# _supports_structured_output). Off by default; a response_format-carrying
+# request that a model rejects falls back to the prompt-only path above. ──
+
+PLAN_JSON_SCHEMA: dict = {
+    "type": "object",
+    "properties": {
+        "type": {"const": "plan"},
+        "data": {
+            "type": "object",
+            "properties": {
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "action":  {"enum": ["READ", "WRITE", "VALIDATE", "MCP"]},
+                            "path":    {"type": "string"},
+                            "content": {"type": "string"},
+                            "server":  {"type": "string"},
+                            "tool":    {"type": "string"},
+                            "args":    {"type": "object"},
+                        },
+                        "required": ["action"],
+                    },
+                },
+                "affected_files":       {"type": "array", "items": {"type": "string"}},
+                "memory_update_needed": {"type": "boolean"},
+            },
+            "required": ["steps", "memory_update_needed"],
+        },
+    },
+    "required": ["type", "data"],
+}
+
+
+def response_format_for(schema: dict, name: str) -> dict:
+    """Build an OpenAI/LM-Studio-compatible response_format payload from a raw JSON Schema."""
+    return {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": schema}}

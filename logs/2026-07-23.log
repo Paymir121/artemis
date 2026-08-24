@@ -1,0 +1,20 @@
+2026-07-23 02:49:52,630 - INFO - [8c47cc81] [SESSION_START] {'task': 'say hello', 'root': 'C:\\dev\\artemis', 'backend': 'lmstudio'}
+2026-07-23 02:49:52,635 - INFO - SESSION START [8c47cc81] backend=lmstudio task='say hello' root=C:\dev\artemis
+2026-07-23 02:49:56,746 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-07-23 02:49:57,412 - INFO - Project has 71 files  [root=C:\dev\artemis]
+2026-07-23 02:49:57,413 - INFO - Large project — running file selection phase...
+2026-07-23 02:50:01,482 - WARNING - LLM error (attempt 1/3): LM Studio unreachable at http://localhost:1234/v1: <urlopen error [WinError 10061] Подключение не установлено, т.к. конечный компьютер отверг запрос на подключение>
+2026-07-23 02:50:05,558 - WARNING - LLM error (attempt 2/3): LM Studio unreachable at http://localhost:1234/v1: <urlopen error [WinError 10061] Подключение не установлено, т.к. конечный компьютер отверг запрос на подключение>
+2026-07-23 02:50:09,626 - WARNING - LLM error (attempt 3/3): LM Studio unreachable at http://localhost:1234/v1: <urlopen error [WinError 10061] Подключение не установлено, т.к. конечный компьютер отверг запрос на подключение>
+2026-07-23 02:50:09,626 - ERROR - LLM failed after 3 attempts
+2026-07-23 02:50:09,630 - ERROR - SESSION DONE [8c47cc81] failed
+2026-07-23 02:50:32,954 - INFO - [374a042c] [SESSION_START] {'task': 'ws test', 'root': 'C:\\dev\\artemis', 'backend': 'lmstudio'}
+2026-07-23 02:50:32,958 - INFO - SESSION START [374a042c] backend=lmstudio task='ws test' root=C:\dev\artemis
+2026-07-23 02:50:37,027 - INFO - MODEL  lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q6_K.gguf  |  info=unknown (LM Studio native API unavailable)  |  plan_max_tokens=8192  |  budget=131,072 bytes
+2026-07-23 02:50:37,582 - INFO - Project has 71 files  [root=C:\dev\artemis]
+2026-07-23 02:50:37,582 - INFO - Large project — running file selection phase...
+2026-07-23 02:50:41,651 - WARNING - LLM error (attempt 1/3): LM Studio unreachable at http://localhost:1234/v1: <urlopen error [WinError 10061] Подключение не установлено, т.к. конечный компьютер отверг запрос на подключение>
+2026-07-23 02:50:45,718 - WARNING - LLM error (attempt 2/3): LM Studio unreachable at http://localhost:1234/v1: <urlopen error [WinError 10061] Подключение не установлено, т.к. конечный компьютер отверг запрос на подключение>
+2026-07-23 02:50:49,807 - WARNING - LLM error (attempt 3/3): LM Studio unreachable at http://localhost:1234/v1: <urlopen error [WinError 10061] Подключение не установлено, т.к. конечный компьютер отверг запрос на подключение>
+2026-07-23 02:50:49,808 - ERROR - LLM failed after 3 attempts
+2026-07-23 02:50:49,810 - ERROR - SESSION DONE [374a042c] failed

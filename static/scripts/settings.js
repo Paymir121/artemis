@@ -56,6 +56,7 @@ async function loadAllForms() {
         loadPromptsForm(cfg.prompts || {});
         loadRoutingForm(cfg.routing || {});
         loadMcpForm(cfg.mcp || {});
+        loadContextLayersForm(cfg.context_layers || {});
     } catch (e) {
         console.error("loadAllForms:", e);
     }
@@ -283,6 +284,100 @@ async function saveMcp() {
 
 function escHtml(t) {
     return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ── Context layers (canon + skills + memory) ─────────────────────────────
+function loadContextLayersForm(layers) {
+    const form = $("form-context_layers");
+    if (form) {
+        const enabledSel = form.querySelector("[name='enabled']");
+        if (enabledSel) enabledSel.value = String(layers.enabled !== false);
+        const maxCanon = form.querySelector("[name='max_canon_bytes']");
+        if (maxCanon) maxCanon.value = layers.max_canon_bytes ?? 4000;
+        const maxSkills = form.querySelector("[name='max_skills_injected']");
+        if (maxSkills) maxSkills.value = layers.max_skills_injected ?? 3;
+        const maxSkillBytes = form.querySelector("[name='max_skill_bytes']");
+        if (maxSkillBytes) maxSkillBytes.value = layers.max_skill_bytes ?? 2000;
+    }
+    const imp = layers.import || {};
+    const canonEl  = $("layersCanonFiles");
+    const skillsEl = $("layersSkillsDirs");
+    if (canonEl)  canonEl.value  = (imp.canon_files || []).join("\n");
+    if (skillsEl) skillsEl.value = (imp.skills_dirs || []).join("\n");
+    renderLayersDetected(imp);
+}
+
+function renderLayersDetected(imp) {
+    const el = $("layersDetectedText");
+    if (!el) return;
+    const canon  = imp.canon_files  || [];
+    const skills = imp.skills_dirs || [];
+    if (!canon.length && !skills.length) {
+        el.textContent = "Импорт не настроен — используется только собственный профиль ~/.artemis.";
+        return;
+    }
+    const parts = [];
+    if (canon.length)  parts.push(`канон: ${canon.join(", ")}`);
+    if (skills.length) parts.push(`skills: ${skills.join(", ")}`);
+    el.textContent = parts.join(" · ");
+}
+
+function _linesToList(text) {
+    return text.split("\n").map(s => s.trim()).filter(Boolean);
+}
+
+async function saveContextLayers() {
+    const form = $("form-context_layers");
+    const enabled = form?.querySelector("[name='enabled']")?.value !== "false";
+    const data = {
+        enabled,
+        max_canon_bytes:     Number(form?.querySelector("[name='max_canon_bytes']")?.value || 4000),
+        max_skills_injected: Number(form?.querySelector("[name='max_skills_injected']")?.value || 3),
+        max_skill_bytes:     Number(form?.querySelector("[name='max_skill_bytes']")?.value || 2000),
+        import: {
+            canon_files: _linesToList($("layersCanonFiles")?.value || ""),
+            skills_dirs: _linesToList($("layersSkillsDirs")?.value || ""),
+        },
+    };
+
+    showMsg("context_layers", "muted", "Сохранение...");
+    try {
+        const r = await fetch("/save_settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ section: "context_layers", data }),
+        });
+        const d = await r.json();
+        if (r.ok) {
+            showMsg("context_layers", "success", d.message || "Сохранено");
+            renderLayersDetected(data.import);
+        } else {
+            showMsg("context_layers", "danger", d.detail || `Ошибка ${r.status}`);
+        }
+    } catch (e) {
+        showMsg("context_layers", "danger", "Ошибка: " + e.message);
+    }
+}
+
+async function rescanContextLayers() {
+    showMsg("context_layers", "muted", "Сканирование...");
+    try {
+        const r = await fetch("/context_layers/rescan", { method: "POST" });
+        const d = await r.json();
+        if (r.ok) {
+            const imp = d.detected || {};
+            const canonEl  = $("layersCanonFiles");
+            const skillsEl = $("layersSkillsDirs");
+            if (canonEl)  canonEl.value  = (imp.canon_files || []).join("\n");
+            if (skillsEl) skillsEl.value = (imp.skills_dirs || []).join("\n");
+            renderLayersDetected({ canon_files: imp.canon_files, skills_dirs: imp.skills_dirs });
+            showMsg("context_layers", "success", "Окружение пересканировано — не забудьте «Сохранить»");
+        } else {
+            showMsg("context_layers", "danger", d.detail || `Ошибка ${r.status}`);
+        }
+    } catch (e) {
+        showMsg("context_layers", "danger", "Ошибка: " + e.message);
+    }
 }
 
 // ── Save a section ────────────────────────────────────────────────────────
