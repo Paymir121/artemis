@@ -58,6 +58,10 @@
             <div class="current-action" id="currentAction"></div>
         </div>
         <div class="chat-topbar-actions">
+            <button type="button" id="copyChatBtn" class="btn-copy" onclick="copyChat()" disabled
+                    title="Скопировать весь чат в буфер обмена">
+                <i class="fas fa-copy"></i> Копировать чат
+            </button>
             <button type="button" id="refreshRulesBtn" class="btn-rules" onclick="refreshAgentRules()"
                     title="Подтянуть канон и skills Claude / Cursor / Goose в слои контекста">
                 <i class="fas fa-book-open"></i> Обновить правила

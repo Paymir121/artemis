@@ -378,7 +378,10 @@ async function rescanContextLayers() {
                 : `Правила обновлены и сохранены (канон: ${nCanon}, skills: ${nSkills})`;
             showMsg("context_layers", "success", msg);
         } else {
-            showMsg("context_layers", "danger", d.detail || `Ошибка ${r.status}`);
+            const err = r.status === 409
+                ? "Сейчас идёт запуск агента — дождитесь конца и нажмите ещё раз"
+                : (d.detail || `Ошибка ${r.status}`);
+            showMsg("context_layers", "danger", err);
         }
     } catch (e) {
         showMsg("context_layers", "danger", "Ошибка: " + e.message);

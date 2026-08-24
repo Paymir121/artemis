@@ -74,17 +74,83 @@ async function loadThread(sessionId, running) {
     }
 }
 
+let _threadMessages = [];
+
+function _setCopyChatEnabled(on) {
+    const btn = $("copyChatBtn");
+    if (btn) btn.disabled = !on;
+}
+
+function formatChatText(messages) {
+    const title = ($("threadMeta")?.textContent || "Чат").trim();
+    const blocks = [`# ${title}`, ""];
+    for (const m of messages || []) {
+        const who = m.role === "user" ? "Вы" : "Artemis";
+        blocks.push(`${who}:`);
+        blocks.push((m.content || "").replace(/\s+$/, ""));
+        const files = (m.files_written || []).filter(Boolean);
+        if (files.length) {
+            blocks.push("");
+            blocks.push("Файлы: " + files.join(", "));
+        }
+        blocks.push("");
+    }
+    return blocks.join("\n").trim() + "\n";
+}
+
+async function _writeClipboard(text) {
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return;
+        }
+    } catch (_) { /* fall through to execCommand */ }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    if (!ok) throw new Error("clipboard unavailable");
+}
+
+async function copyChat() {
+    if (!_threadMessages.length) {
+        showMsg("runMsg", "danger", "Чат пуст");
+        return;
+    }
+    const text = formatChatText(_threadMessages);
+    try {
+        await _writeClipboard(text);
+        const btn = $("copyChatBtn");
+        if (btn) {
+            const original = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check"></i> Скопировано';
+            setTimeout(() => { if (btn.innerHTML.includes("Скопировано")) btn.innerHTML = original; }, 1500);
+        }
+        showMsg("runMsg", "success", "Чат скопирован");
+    } catch (e) {
+        showMsg("runMsg", "danger", "Не удалось скопировать: " + e.message);
+    }
+}
+
 function renderThread(messages, running) {
     const list = $("threadList");
     if (!list) return;
-    if (!messages.length && !running) {
+    _threadMessages = Array.isArray(messages) ? messages : [];
+    _setCopyChatEnabled(_threadMessages.length > 0);
+    if (!_threadMessages.length && !running) {
         list.innerHTML = `<div class="chat-empty">
             <div class="chat-empty-title">Новый чат</div>
             <div class="text-muted">Напишите задачу внизу — ответы этой сессии останутся здесь.</div>
         </div>`;
         return;
     }
-    const parts = messages.map(m => {
+    const parts = _threadMessages.map(m => {
         const who = m.role === "user" ? "Вы" : "Artemis";
         const side = m.role === "user" ? "user" : "assistant";
         const files = (m.files_written || []).filter(Boolean);
@@ -382,7 +448,10 @@ async function refreshAgentRules() {
         const r = await fetch("/context_layers/rescan", { method: "POST" });
         const d = await r.json();
         if (!r.ok) {
-            showMsg("runMsg", "danger", d.detail || `Ошибка ${r.status}`);
+            const err = r.status === 409
+                ? "Сейчас идёт запуск агента — дождитесь конца и нажмите ещё раз"
+                : (d.detail || `Ошибка ${r.status}`);
+            showMsg("runMsg", "danger", err);
             return;
         }
         showMsg("runMsg", "success", _rulesRefreshSummary(d.detected || {}));
