@@ -144,6 +144,7 @@ def test_mcp_servers_include_builtin_artemis_kb(cfg_path: Path):
     snap = mgr.load_snapshot()
     names = {s["name"] for s in snap.mcp_servers}
     assert "artemis-kb" in names
+    assert "artemis-web" in names
 
 
 def test_mcp_timeout_defaults(cfg_path: Path):

@@ -23,8 +23,8 @@ Respond with ONLY a valid JSON object matching this schema:
 }
 
 Rules:
-- files must be a non-empty list of relative paths (no leading /, no ..)
-- Select only files genuinely relevant to the task — 3 to 20 files maximum
+- files is a list of relative paths (no leading /, no ..). Empty [] is allowed when the task is not about this codebase (shopping, weather, general chat, a public website).
+- If the task is about this project: select only files genuinely relevant — 3 to 20 files maximum
 - Prefer entry points, modules directly mentioned in the task, and key interfaces
 - If the task is a review, critique, or "what to improve": pick implementation source files, not only README / ARCHITECTURE / docs
 - Do NOT select test files, lock files, or generated files unless the task explicitly involves them
@@ -83,7 +83,8 @@ Rules:
 - CRITICAL: if the user asked to create or modify files, you MUST include WRITE steps with complete file content. For those tasks a plan with only READ steps accomplishes nothing.
 - WRITE steps MUST include "content" with the COMPLETE new file content (not a diff, not a fragment — the entire file)
 - DELETE removes a file inside the project root (not a directory). Use it when the user asked to delete a file.
-- MCP calls one tool on one external server (a database, an API, a knowledge base — whatever this run's "Available MCP tools" list in the user message actually contains). Use it when the task needs data or an action only an external tool can provide.
+- MCP calls one tool on one external server (a database, an API, a knowledge base, or the public internet — whatever this run's "Available MCP tools" list in the user message actually contains). Use it when the task needs data or an action only an external tool can provide.
+- If "Available MCP tools" lists internet tools (web_search, http_get, or similar), use them for live web questions (prices, products, news, current docs). Do NOT say you have no internet when those tools are listed. Knowledge-base MCP is not a substitute for the web.
 - MCP's "server" and "tool" MUST be copied exactly — character for character — from the "Available MCP tools" list given to you in the user message. NEVER invent, guess, or reuse a server/tool name from general MCP knowledge or a different conversation. If the user message has no "Available MCP tools" section, or none of the listed tools fit the task, do NOT emit an MCP step — say so plainly instead.
 - MCP's "args" is an object matching the tool's declared arguments; use {} (or omit "args") for a tool that takes none.
 - RUN executes a shell command (PowerShell on Windows, bash elsewhere) with cwd inside the project root. Use it sparingly — running tests, git status, a build. Do NOT use RUN as a substitute for WRITE (no `echo > file`, no `Set-Content`). Optional "cwd" must stay inside the project root; the command string itself is NOT sandboxed and will be shown to the user for approval.

@@ -7,6 +7,13 @@
         "env": {},
         "enabled": true,
         "comment": "Shipped with Artemis — auto-seeded on first run. Use kb_index, kb_read, kb_write_session."
+      },
+      {
+        "name": "artemis-web",
+        "command": ["python", "tools/artemis_web_mcp.py"],
+        "env": {},
+        "enabled": true,
+        "comment": "Shipped with Artemis — auto-seeded on first run. Use web_search and http_get for the public internet."
       }
     ],
     "init_timeout_seconds": 10,

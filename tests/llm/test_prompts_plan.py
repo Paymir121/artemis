@@ -9,9 +9,8 @@ def test_plan_system_allows_read_only_for_review_questions():
     assert "A plan with only READ steps accomplishes nothing — READ is only for gathering context" not in PLAN_SYSTEM
 
 
-def test_file_request_prefers_source_for_reviews():
-    assert "what to improve" in FILE_REQUEST_SYSTEM
-    assert "implementation source files" in FILE_REQUEST_SYSTEM
+def test_file_request_allows_empty_when_not_about_repo():
+    assert "Empty [] is allowed" in FILE_REQUEST_SYSTEM
 
 
 def test_compress_keeps_read_findings():
@@ -24,6 +23,8 @@ def test_plan_system_documents_mcp_action():
     assert '"action": "MCP"' in PLAN_SYSTEM
     assert "copied exactly" in PLAN_SYSTEM
     assert "NEVER invent" in PLAN_SYSTEM
+    assert "web_search" in PLAN_SYSTEM
+    assert "Do NOT say you have no internet" in PLAN_SYSTEM
 
 
 def test_plan_system_documents_vault_alias():

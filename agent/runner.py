@@ -194,8 +194,12 @@ def run_agent(
             selected = _parse_file_request(fr_raw, root, all_files)
             if selected is None:
                 return False
-            py_logger.info(f"Selected {len(selected)} files: {[p.as_posix() for p in selected]}")
-            context = _build_selective_context(root, selected, cfg, content_cache)
+            if selected:
+                py_logger.info(f"Selected {len(selected)} files: {[p.as_posix() for p in selected]}")
+                context = _build_selective_context(root, selected, cfg, content_cache)
+            else:
+                py_logger.info("File request: no project files needed — tree only")
+                context = _build_file_tree(root, all_files)
         else:
             tree    = _build_file_tree(root, all_files)
             context = tree + _build_file_contents(root, all_files, cfg, content_cache)
@@ -627,8 +631,13 @@ def _parse_file_request(raw: str, root: Path, all_files: list[Path]) -> list[Pat
         return None
 
     known  = {p.relative_to(root).as_posix(): p for p in all_files}
+    requested = obj["data"]["files"]
+    if not requested:
+        py_logger.info("File request listed no files (task is not about this repo)")
+        return []
+
     result: list[Path] = []
-    for rel in obj["data"]["files"]:
+    for rel in requested:
         rel = rel.replace("\\", "/").lstrip("/")
         if rel in known:
             result.append(known[rel])
@@ -636,8 +645,8 @@ def _parse_file_request(raw: str, root: Path, all_files: list[Path]) -> list[Pat
             py_logger.warning(f"Requested file not found, skipping: {rel}")
 
     if not result:
-        py_logger.warning("File request returned no valid files — falling back to tree+contents")
-        return None
+        py_logger.warning("File request listed files but none exist — using tree only")
+        return []
     return result
 
 

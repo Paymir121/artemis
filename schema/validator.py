@@ -84,8 +84,6 @@ def _validate_final(obj: dict) -> None:
 def _validate_file_request(obj: dict) -> None:
     data = _require_dict(obj, "data")
     files = _require_list(data, "files")
-    if len(files) == 0:
-        raise ValidationError("file_request.data.files must not be empty")
     for i, f in enumerate(files):
         if not isinstance(f, str) or not f.strip():
             raise ValidationError(f"file_request.data.files[{i}] must be a non-empty string")

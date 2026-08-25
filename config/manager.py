@@ -8,6 +8,7 @@ from logger.logger import py_logger
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _ARTEMIS_KB_MCP = _PROJECT_ROOT / "tools" / "artemis_kb_mcp.py"
+_ARTEMIS_WEB_MCP = _PROJECT_ROOT / "tools" / "artemis_web_mcp.py"
 
 _DEFAULTS: dict = {
     "llm": {
@@ -373,7 +374,20 @@ def builtin_mcp_servers() -> list[dict]:
             "env": {},
             "enabled": True,
         },
+        {
+            "name": "artemis-web",
+            "command": [sys.executable, str(_ARTEMIS_WEB_MCP)],
+            "env": {},
+            "enabled": True,
+        },
     ]
+
+
+def builtin_mcp_spec(name: str) -> dict:
+    for spec in builtin_mcp_servers():
+        if spec["name"] == name:
+            return spec
+    raise KeyError(name)
 
 
 def _merge_builtin_mcp(raw: dict) -> None:
@@ -423,23 +437,24 @@ class ConfigManager:
         return merged
 
     def ensure_builtin_mcp(self) -> bool:
-        """Persist artemis-kb into config.json if the user file lacks it."""
+        """Persist shipped MCP servers into config.json if the user file lacks them."""
         raw = self._read_file_or_empty()
         have = {
             s.get("name")
             for s in (raw.get("mcp") or {}).get("servers") or []
             if isinstance(s, dict)
         }
-        if "artemis-kb" in have:
+        missing = [s["name"] for s in builtin_mcp_servers() if s["name"] not in have]
+        if not missing:
             return False
         updated = dict(raw)
         _merge_builtin_mcp(updated)
         try:
             self.write_raw(updated)
-            py_logger.info("Seeded built-in MCP server artemis-kb into config.json")
+            py_logger.info("Seeded built-in MCP servers into config.json: %s", ", ".join(missing))
             return True
         except ValueError as exc:
-            py_logger.warning("Could not seed artemis-kb MCP: %s", exc)
+            py_logger.warning("Could not seed built-in MCP servers: %s", exc)
             return False
 
     def ensure_context_layers_seeded(self) -> dict | None:

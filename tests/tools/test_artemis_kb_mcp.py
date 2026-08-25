@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from config.manager import ConfigManager, builtin_mcp_servers
+from config.manager import ConfigManager, builtin_mcp_servers, builtin_mcp_spec
 from tools.mcp_client import McpClient
 
 
 def test_builtin_mcp_servers_includes_artemis_kb():
     names = {s["name"] for s in builtin_mcp_servers()}
     assert "artemis-kb" in names
-    script = Path(builtin_mcp_servers()[0]["command"][-1])
+    script = Path(builtin_mcp_spec("artemis-kb")["command"][-1])
     assert script.is_file()
 
 
@@ -26,6 +26,7 @@ def test_load_snapshot_merges_artemis_kb_even_with_user_servers(tmp_path):
     names = {s["name"] for s in snap.mcp_servers}
     assert "custom" in names
     assert "artemis-kb" in names
+    assert "artemis-web" in names
 
 
 def test_artemis_kb_mcp_lists_and_reads_index(tmp_path):
@@ -33,8 +34,7 @@ def test_artemis_kb_mcp_lists_and_reads_index(tmp_path):
     vault.mkdir()
     (vault / "INDEX.md").write_text("# Index\n\n- [2026-08-25] Test — sessions/x.md\n", encoding="utf-8")
 
-    spec = builtin_mcp_servers()[0]
-    spec = dict(spec)
+    spec = dict(builtin_mcp_spec("artemis-kb"))
     spec["env"] = {"ARTEMIS_VAULT": str(vault)}
 
     client = McpClient(spec, init_timeout=5, call_timeout=5)
@@ -60,7 +60,7 @@ def test_artemis_kb_write_session_updates_index(tmp_path):
     vault.mkdir()
     (vault / "INDEX.md").write_text("# Index\n\n", encoding="utf-8")
 
-    spec = dict(builtin_mcp_servers()[0])
+    spec = dict(builtin_mcp_spec("artemis-kb"))
     spec["env"] = {"ARTEMIS_VAULT": str(vault)}
 
     client = McpClient(spec, init_timeout=5, call_timeout=5)
@@ -88,4 +88,18 @@ def test_ensure_builtin_mcp_persists_to_config(tmp_path):
     raw = mgr._read_file_or_empty()
     names = {s["name"] for s in raw["mcp"]["servers"]}
     assert "artemis-kb" in names
+    assert "artemis-web" in names
     assert mgr.ensure_builtin_mcp() is False
+
+
+def test_ensure_builtin_mcp_adds_web_when_kb_already_present(tmp_path):
+    cfg_path = tmp_path / "config.json"
+    cfg_path.write_text(
+        '{"mcp": {"servers": [{"name": "artemis-kb", "command": ["echo"], "enabled": true}]}}',
+        encoding="utf-8",
+    )
+    mgr = ConfigManager(path=cfg_path)
+    assert mgr.ensure_builtin_mcp() is True
+    names = {s["name"] for s in mgr._read_file_or_empty()["mcp"]["servers"]}
+    assert "artemis-kb" in names
+    assert "artemis-web" in names

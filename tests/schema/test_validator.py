@@ -115,9 +115,8 @@ class TestFileRequest:
     def test_valid(self):
         validate_response(self._fr(["a.py", "b/c.py"]))
 
-    def test_empty_files_rejected(self):
-        with pytest.raises(ValidationError, match="must not be empty"):
-            validate_response(self._fr([]))
+    def test_empty_files_allowed_when_task_is_not_about_the_repo(self):
+        validate_response(self._fr([], reason="task is shopping, not this codebase"))
 
     def test_absolute_path_rejected(self):
         with pytest.raises(ValidationError, match="relative path"):

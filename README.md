@@ -128,7 +128,7 @@ If the execution events log exceeds `events_compress_threshold` characters, the 
 
 ### MCP Tools
 The agent can call external MCP servers (databases, APIs, services) using STDIO transport.
-Configure servers in `mcp.servers`. Default is an empty list (see `.artemis/mcp.json.example`). The LLM can use `{"action": "MCP", "server": "name", "tool": "tool_name", "args": {}}` steps in its plan.
+Configure servers in `mcp.servers` (see `.artemis/mcp.json.example`). Two servers are shipped and auto-seeded: **artemis-kb** (`kb_index`, `kb_read`, `kb_write_session`) and **artemis-web** (`web_search`, `http_get` — public internet only; localhost/private IPs are blocked). The LLM uses `{"action": "MCP", "server": "name", "tool": "tool_name", "args": {}}` steps in its plan. Extra servers can be added in `mcp.servers`.
 
 ### Profile, skills, knowledge base
 Artemis is independent of Cursor/Claude. Shipped templates live in `.artemis/` in this repo. On first start, missing files are copied to `~/.artemis/` (never overwritten). Durable notes go in `~/.artemis/vault`; only a truncated `INDEX.md` is injected into the plan. Read or write articles with relative paths `vault/INDEX.md`, `vault/sessions/...`. Session memory (`session.md` in SQLite) is per conversation thread and is not the vault.
