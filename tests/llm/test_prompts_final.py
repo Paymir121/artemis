@@ -42,6 +42,31 @@ def test_final_system_summary_rule_is_full_answer_when_no_files():
     assert "skipped READ" in FINAL_SYSTEM
     assert "generic advice" in FINAL_SYSTEM
     assert "one or two sentences" in FINAL_SYSTEM  # still allowed when files were written
+    assert "История переписки" in FINAL_SYSTEM
+    assert "subject of the summary" in FINAL_SYSTEM
+
+
+def test_final_messages_includes_conversation_history():
+    msgs = final_messages(
+        task="как это исправить?",
+        files_written=[],
+        events_log="(empty)",
+        conversation="## История переписки\nПользователь:\nкакие недочеты?\n\nАгент:\nнет транзакций",
+    )
+    assert "История переписки" in msgs[0]["content"]
+    assert "нет транзакций" in msgs[0]["content"]
+    assert "как это исправить?" in msgs[1]["content"]
+    assert "История переписки" not in msgs[1]["content"]
+
+
+def test_final_messages_includes_approved_plan():
+    msgs = final_messages(
+        task="t", files_written=[], events_log="log",
+        approved_plan="1. sessions/manager.py — wrap writes in a transaction",
+    )
+    user = msgs[1]["content"]
+    assert "## Approved plan" in user
+    assert "sessions/manager.py" in user
 
 
 def test_final_repair_messages_forward_context_and_memory_flag():

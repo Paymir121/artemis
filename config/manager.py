@@ -1,11 +1,13 @@
 import dataclasses
 import json
 import os
+import sys
 from pathlib import Path
 
 from logger.logger import py_logger
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_ARTEMIS_KB_MCP = _PROJECT_ROOT / "tools" / "artemis_kb_mcp.py"
 
 _DEFAULTS: dict = {
     "llm": {
@@ -32,12 +34,15 @@ _DEFAULTS: dict = {
     "agent": {
         "llm_retries": 3,
         "repair_retries": 1,
+        "error_recovery_retries": 2,
+        "execution_mode": "auto",
+        "run_command_timeout_seconds": 60,
     },
     "api": {
         "host": "127.0.0.1",
         "port": 8000,
     },
-    "work_dir": "C:\\dev\\artemis",
+    "work_dir": "",
     "prompts": {
         "enabled": True,
         "active_preset": "default",
@@ -77,6 +82,11 @@ _DEFAULTS: dict = {
         "max_canon_bytes": 8000,
         "max_skills_injected": 3,
         "max_skill_bytes": 2000,
+        "vault_path": "~/.artemis/vault",
+        "max_index_bytes": 2000,
+    },
+    "permissions": {
+        "always_allow": [],
     },
 }
 
@@ -106,9 +116,9 @@ class ConfigSnapshot:
     enable_thinking: bool
     use_structured_output: bool
     # context
-    read_file_budget_bytes: int     # was context_max_bytes — feeds the read_file tool's ContextBudget
+    max_bytes: int
     max_file_bytes: int
-    phase0_context_bytes: int       # was max_context_bytes — caps Phase-0 prompt-context assembly
+    max_context_bytes: int
     large_project_threshold: int
     mega_project_threshold: int
     strip_comments: bool
@@ -118,6 +128,9 @@ class ConfigSnapshot:
     # agent
     llm_retries: int
     repair_retries: int
+    error_recovery_retries: int
+    execution_mode: str
+    run_command_timeout_seconds: float
     # api
     api_host: str
     api_port: int
@@ -143,6 +156,10 @@ class ConfigSnapshot:
     context_layers_max_canon_bytes: int
     context_layers_max_skills_injected: int
     context_layers_max_skill_bytes: int
+    context_layers_vault_path: str
+    context_layers_max_index_bytes: int
+    # permissions (Cursor-style always-allow patterns)
+    permissions_always_allow: tuple
 
 
 def _coerce(section: str, key: str, value, caster):
@@ -159,38 +176,113 @@ def _require_dict(merged: dict, section: str) -> dict:
     return val
 
 
-def _build_snapshot(merged: dict) -> ConfigSnapshot:
-    """Coerce a defaults-merged raw config dict into a ConfigSnapshot, or
-    raise ConfigError naming the exact offending config.<section>.<key>."""
-    llm     = _require_dict(merged, "llm")
-    ctx     = _require_dict(merged, "context")
-    agent   = _require_dict(merged, "agent")
-    api     = _require_dict(merged, "api")
-    prompts = _require_dict(merged, "prompts")
-    routing = _require_dict(merged, "routing")
-    mcp     = _require_dict(merged, "mcp")
-    layers  = _require_dict(merged, "context_layers")
+def _llm_fields(llm: dict) -> dict:
+    return dict(
+        base_url=_coerce("llm", "base_url", llm.get("base_url", ""), str),
+        model=_coerce("llm", "model", llm.get("model", ""), str),
+        temperature=_coerce("llm", "temperature", llm.get("temperature", 0.1), float),
+        max_tokens=_coerce("llm", "max_tokens", llm.get("max_tokens", 2048), int),
+        plan_max_tokens=_coerce("llm", "plan_max_tokens", llm.get("plan_max_tokens", 8192), int),
+        timeout=_coerce("llm", "timeout", llm.get("timeout", 300), int),
+        enable_thinking=_coerce("llm", "enable_thinking", llm.get("enable_thinking", False), bool),
+        use_structured_output=_coerce(
+            "llm", "use_structured_output", llm.get("use_structured_output", False), bool
+        ),
+    )
 
-    active_preset  = _coerce("prompts", "active_preset", prompts.get("active_preset", "default"), str)
-    presets        = prompts.get("presets", {})
+
+def _context_fields(ctx: dict) -> dict:
+    ignored_patterns = ctx.get("ignored_patterns", [])
+    if not isinstance(ignored_patterns, list):
+        raise ConfigError(
+            f"config.context.ignored_patterns: expected a list, got {type(ignored_patterns).__name__}"
+        )
+    return dict(
+        max_bytes=_coerce("context", "max_bytes", ctx.get("max_bytes", 131072), int),
+        max_file_bytes=_coerce("context", "max_file_bytes", ctx.get("max_file_bytes", 1500), int),
+        max_context_bytes=_coerce(
+            "context", "max_context_bytes", ctx.get("max_context_bytes", 7000), int
+        ),
+        large_project_threshold=_coerce(
+            "context", "large_project_threshold", ctx.get("large_project_threshold", 50), int
+        ),
+        mega_project_threshold=_coerce(
+            "context", "mega_project_threshold", ctx.get("mega_project_threshold", 200), int
+        ),
+        strip_comments=_coerce("context", "strip_comments", ctx.get("strip_comments", True), bool),
+        use_symbol_index=_coerce("context", "use_symbol_index", ctx.get("use_symbol_index", True), bool),
+        ignored_patterns=tuple(ignored_patterns),
+        events_compress_threshold=_coerce(
+            "context", "events_compress_threshold", ctx.get("events_compress_threshold", 8000), int
+        ),
+    )
+
+
+def _agent_fields(agent: dict) -> dict:
+    return dict(
+        llm_retries=_coerce("agent", "llm_retries", agent.get("llm_retries", 3), int),
+        repair_retries=_coerce("agent", "repair_retries", agent.get("repair_retries", 1), int),
+        error_recovery_retries=_coerce(
+            "agent", "error_recovery_retries", agent.get("error_recovery_retries", 2), int
+        ),
+        execution_mode=_coerce("agent", "execution_mode", agent.get("execution_mode", "auto"), str),
+        run_command_timeout_seconds=_coerce(
+            "agent", "run_command_timeout_seconds", agent.get("run_command_timeout_seconds", 60), float
+        ),
+    )
+
+
+def _api_fields(api: dict) -> dict:
+    return dict(
+        api_host=_coerce("api", "host", api.get("host", "127.0.0.1"), str),
+        api_port=_coerce("api", "port", api.get("port", 8000), int),
+    )
+
+
+def _prompts_fields(prompts: dict) -> dict:
+    active_preset = _coerce("prompts", "active_preset", prompts.get("active_preset", "default"), str)
+    presets = prompts.get("presets", {})
     if not isinstance(presets, dict):
         raise ConfigError(f"config.prompts.presets: expected an object, got {type(presets).__name__}")
     prompts_enabled = _coerce("prompts", "enabled", prompts.get("enabled", True), bool)
-    system_prefix   = _coerce("prompts", f"presets.{active_preset}", presets.get(active_preset, ""), str) \
+    system_prefix = (
+        _coerce("prompts", f"presets.{active_preset}", presets.get(active_preset, ""), str)
         if prompts_enabled else ""
+    )
+    return dict(prompts_enabled=prompts_enabled, system_prefix=system_prefix)
 
+
+def _routing_fields(routing: dict) -> dict:
     routing_models = routing.get("models", {})
     if not isinstance(routing_models, dict):
         raise ConfigError(f"config.routing.models: expected an object, got {type(routing_models).__name__}")
+    return dict(
+        routing_mode=_coerce("routing", "mode", routing.get("mode", "manual"), str),
+        routing_easy=_coerce("routing", "models.easy", routing_models.get("easy", ""), str),
+        routing_medium=_coerce("routing", "models.medium", routing_models.get("medium", ""), str),
+        routing_hard=_coerce("routing", "models.hard", routing_models.get("hard", ""), str),
+        routing_classifier=_coerce(
+            "routing", "classifier_model", routing.get("classifier_model", ""), str
+        ),
+    )
 
-    ignored_patterns = ctx.get("ignored_patterns", [])
-    if not isinstance(ignored_patterns, list):
-        raise ConfigError(f"config.context.ignored_patterns: expected a list, got {type(ignored_patterns).__name__}")
 
+def _mcp_fields(mcp: dict) -> dict:
     mcp_servers = mcp.get("servers", [])
     if not isinstance(mcp_servers, list):
         raise ConfigError(f"config.mcp.servers: expected a list, got {type(mcp_servers).__name__}")
+    return dict(
+        mcp_servers=tuple(mcp_servers),
+        mcp_init_timeout_seconds=_coerce(
+            "mcp", "init_timeout_seconds", mcp.get("init_timeout_seconds", 10), float
+        ),
+        mcp_call_timeout_seconds=_coerce(
+            "mcp", "call_timeout_seconds", mcp.get("call_timeout_seconds", 30), float
+        ),
+    )
 
+
+def _layers_fields(layers: dict) -> dict:
     layers_import = layers.get("import", {})
     if not isinstance(layers_import, dict):
         raise ConfigError(f"config.context_layers.import: expected an object, got {type(layers_import).__name__}")
@@ -204,52 +296,7 @@ def _build_snapshot(merged: dict) -> ConfigSnapshot:
         raise ConfigError(
             f"config.context_layers.import.skills_dirs: expected a list, got {type(layers_skills).__name__}"
         )
-
-    return ConfigSnapshot(
-        base_url=_coerce("llm", "base_url", llm.get("base_url", ""), str),
-        model=_coerce("llm", "model", llm.get("model", ""), str),
-        temperature=_coerce("llm", "temperature", llm.get("temperature", 0.1), float),
-        max_tokens=_coerce("llm", "max_tokens", llm.get("max_tokens", 2048), int),
-        plan_max_tokens=_coerce("llm", "plan_max_tokens", llm.get("plan_max_tokens", 8192), int),
-        timeout=_coerce("llm", "timeout", llm.get("timeout", 300), int),
-        enable_thinking=_coerce("llm", "enable_thinking", llm.get("enable_thinking", False), bool),
-        use_structured_output=_coerce(
-            "llm", "use_structured_output", llm.get("use_structured_output", False), bool
-        ),
-        read_file_budget_bytes=_coerce("context", "max_bytes", ctx.get("max_bytes", 131072), int),
-        max_file_bytes=_coerce("context", "max_file_bytes", ctx.get("max_file_bytes", 1500), int),
-        phase0_context_bytes=_coerce("context", "max_context_bytes", ctx.get("max_context_bytes", 7000), int),
-        large_project_threshold=_coerce(
-            "context", "large_project_threshold", ctx.get("large_project_threshold", 50), int
-        ),
-        mega_project_threshold=_coerce(
-            "context", "mega_project_threshold", ctx.get("mega_project_threshold", 200), int
-        ),
-        strip_comments=_coerce("context", "strip_comments", ctx.get("strip_comments", True), bool),
-        use_symbol_index=_coerce("context", "use_symbol_index", ctx.get("use_symbol_index", True), bool),
-        ignored_patterns=tuple(ignored_patterns),
-        events_compress_threshold=_coerce(
-            "context", "events_compress_threshold", ctx.get("events_compress_threshold", 8000), int
-        ),
-        llm_retries=_coerce("agent", "llm_retries", agent.get("llm_retries", 3), int),
-        repair_retries=_coerce("agent", "repair_retries", agent.get("repair_retries", 1), int),
-        api_host=_coerce("api", "host", api.get("host", "127.0.0.1"), str),
-        api_port=_coerce("api", "port", api.get("port", 8000), int),
-        work_dir=_coerce("root", "work_dir", merged.get("work_dir", ""), str),
-        prompts_enabled=prompts_enabled,
-        system_prefix=system_prefix,
-        routing_mode=_coerce("routing", "mode", routing.get("mode", "manual"), str),
-        routing_easy=_coerce("routing", "models.easy", routing_models.get("easy", ""), str),
-        routing_medium=_coerce("routing", "models.medium", routing_models.get("medium", ""), str),
-        routing_hard=_coerce("routing", "models.hard", routing_models.get("hard", ""), str),
-        routing_classifier=_coerce("routing", "classifier_model", routing.get("classifier_model", ""), str),
-        mcp_servers=tuple(mcp_servers),
-        mcp_init_timeout_seconds=_coerce(
-            "mcp", "init_timeout_seconds", mcp.get("init_timeout_seconds", 10), float
-        ),
-        mcp_call_timeout_seconds=_coerce(
-            "mcp", "call_timeout_seconds", mcp.get("call_timeout_seconds", 30), float
-        ),
+    return dict(
         context_layers_enabled=_coerce("context_layers", "enabled", layers.get("enabled", True), bool),
         context_layers_import_canon=tuple(layers_canon),
         context_layers_import_skills=tuple(layers_skills),
@@ -262,6 +309,41 @@ def _build_snapshot(merged: dict) -> ConfigSnapshot:
         context_layers_max_skill_bytes=_coerce(
             "context_layers", "max_skill_bytes", layers.get("max_skill_bytes", 2000), int
         ),
+        context_layers_vault_path=_coerce(
+            "context_layers", "vault_path", layers.get("vault_path", "~/.artemis/vault"), str
+        ),
+        context_layers_max_index_bytes=_coerce(
+            "context_layers", "max_index_bytes", layers.get("max_index_bytes", 2000), int
+        ),
+    )
+
+
+def _permissions_fields(perms: dict) -> dict:
+    always_allow = perms.get("always_allow", [])
+    if not isinstance(always_allow, list):
+        raise ConfigError(
+            f"config.permissions.always_allow: expected a list, got {type(always_allow).__name__}"
+        )
+    return dict(permissions_always_allow=tuple(r for r in always_allow if isinstance(r, dict)))
+
+
+def _build_snapshot(merged: dict) -> ConfigSnapshot:
+    """Coerce a defaults-merged raw config dict into a ConfigSnapshot, or
+    raise ConfigError naming the exact offending config.<section>.<key>."""
+    work_dir = merged.get("work_dir", "")
+    if not isinstance(work_dir, str):
+        raise ConfigError(f"config.work_dir: expected a string, got {type(work_dir).__name__}")
+    return ConfigSnapshot(
+        **_llm_fields(_require_dict(merged, "llm")),
+        **_context_fields(_require_dict(merged, "context")),
+        **_agent_fields(_require_dict(merged, "agent")),
+        **_api_fields(_require_dict(merged, "api")),
+        work_dir=work_dir,
+        **_prompts_fields(_require_dict(merged, "prompts")),
+        **_routing_fields(_require_dict(merged, "routing")),
+        **_mcp_fields(_require_dict(merged, "mcp")),
+        **_layers_fields(_require_dict(merged, "context_layers")),
+        **_permissions_fields(_require_dict(merged, "permissions")),
     )
 
 
@@ -282,6 +364,40 @@ def merge_mcp_servers(raw: dict, incoming: list) -> None:
     mcp["servers"] = servers
 
 
+def builtin_mcp_servers() -> list[dict]:
+    """Built-in MCP servers shipped with Artemis."""
+    return [
+        {
+            "name": "artemis-kb",
+            "command": [sys.executable, str(_ARTEMIS_KB_MCP)],
+            "env": {},
+            "enabled": True,
+        },
+    ]
+
+
+def _merge_builtin_mcp(raw: dict) -> None:
+    merge_mcp_servers(raw, builtin_mcp_servers())
+
+
+def _patch_artemis_kb_env(merged: dict) -> None:
+    """Point artemis-kb at the configured vault path."""
+    layers = merged.get("context_layers")
+    vault_path = "~/.artemis/vault"
+    if isinstance(layers, dict) and layers.get("vault_path"):
+        vault_path = layers["vault_path"]
+    expanded = str(Path(str(vault_path)).expanduser())
+    mcp = merged.get("mcp")
+    if not isinstance(mcp, dict):
+        return
+    for srv in mcp.get("servers") or []:
+        if isinstance(srv, dict) and srv.get("name") == "artemis-kb":
+            env = dict(srv.get("env") or {})
+            env["ARTEMIS_VAULT"] = expanded
+            srv["env"] = env
+            break
+
+
 class ConfigManager:
     DEFAULT_PATH = _PROJECT_ROOT / "config.json"
 
@@ -295,47 +411,71 @@ class ConfigManager:
         offending config.<section>.<key> if a value can't be coerced.
         """
         merged = self._deep_merge(_DEFAULTS, self._read_file_or_empty())
+        _merge_builtin_mcp(merged)
+        _patch_artemis_kb_env(merged)
         return _build_snapshot(merged)
 
     def read_raw(self) -> dict:
         """Return full config dict (defaults merged with file) for API responses."""
-        return self._deep_merge(_DEFAULTS, self._read_file_or_empty())
+        merged = self._deep_merge(_DEFAULTS, self._read_file_or_empty())
+        _merge_builtin_mcp(merged)
+        _patch_artemis_kb_env(merged)
+        return merged
+
+    def ensure_builtin_mcp(self) -> bool:
+        """Persist artemis-kb into config.json if the user file lacks it."""
+        raw = self._read_file_or_empty()
+        have = {
+            s.get("name")
+            for s in (raw.get("mcp") or {}).get("servers") or []
+            if isinstance(s, dict)
+        }
+        if "artemis-kb" in have:
+            return False
+        updated = dict(raw)
+        _merge_builtin_mcp(updated)
+        try:
+            self.write_raw(updated)
+            py_logger.info("Seeded built-in MCP server artemis-kb into config.json")
+            return True
+        except ValueError as exc:
+            py_logger.warning("Could not seed artemis-kb MCP: %s", exc)
+            return False
 
     def ensure_context_layers_seeded(self) -> dict | None:
-        """First-run-only: if config.json has no context_layers section yet,
-        detect existing agent tooling on this machine (agent/env_detect.py)
-        and persist the result as context_layers.import — a default the user
-        can see and edit in Settings, not hidden in-process magic. Never
-        overwrites a context_layers section that already exists, so a later
-        manual edit is left alone forever. Returns the detection dict if it
-        seeded anything, else None (including on failure — never raises).
+        """Copy missing ~/.artemis files from install templates. If config.json
+        has no context_layers section yet, persist an empty import list — never
+        Cursor/Claude paths. Never overwrites an existing context_layers
+        section. Returns a dict if anything was copied or the section was
+        created, else None. Never raises.
 
         Deliberately lives here, not in agent/runner.py: the agent is a
         read-only consumer of ConfigSnapshot (see ARCHITECTURE.md invariant
         1, "Агент не пишет config.json") — only the API/config layer writes.
         """
+        from agent.env_detect import seed_user_profile
+        copied = seed_user_profile()
+
         raw = self._read_file_or_empty()
-        if "context_layers" in raw:
-            return None
+        seeded_section = False
+        if "context_layers" not in raw:
+            new_raw = dict(raw)
+            new_raw["context_layers"] = {
+                "enabled": True,
+                "import": {"canon_files": [], "skills_dirs": []},
+                "vault_path": "~/.artemis/vault",
+                "max_index_bytes": 2000,
+            }
+            try:
+                self.write_raw(new_raw)
+                seeded_section = True
+            except ValueError as e:
+                py_logger.warning(f"context_layers seed: failed to persist defaults: {e}")
+                return {"copied": copied, "seeded_section": False} if copied else None
 
-        from agent.env_detect import detect_agent_environment
-        detection = detect_agent_environment()
-
-        new_raw = dict(raw)
-        new_raw["context_layers"] = {
-            "enabled": True,
-            "import": {
-                "canon_files": detection["canon_files"],
-                "skills_dirs": detection["skills_dirs"],
-            },
-        }
-        merge_mcp_servers(new_raw, detection.get("mcp_servers") or [])
-        try:
-            self.write_raw(new_raw)
-        except ValueError as e:
-            py_logger.warning(f"context_layers auto-detect: failed to persist defaults: {e}")
-            return None
-        return detection
+        if copied or seeded_section:
+            return {"copied": copied, "seeded_section": seeded_section}
+        return None
 
     def write_raw(self, data: dict) -> None:
         """Validate structure and atomically write config.json.

@@ -18,6 +18,9 @@ def test_load_snapshot_defaults_when_file_missing(cfg_path: Path):
     assert snap.temperature == 0.1
     assert snap.llm_retries == 3
     assert snap.routing_mode == "manual"
+    assert snap.work_dir == ""
+    assert snap.max_bytes == 131072
+    assert snap.max_context_bytes == 7000
 
 
 def test_load_snapshot_merges_partial_overrides(cfg_path: Path):
@@ -85,8 +88,8 @@ def test_renamed_fields_read_from_unchanged_json_keys(cfg_path: Path):
         encoding="utf-8",
     )
     snap = ConfigManager(path=cfg_path).load_snapshot()
-    assert snap.read_file_budget_bytes == 2048
-    assert snap.phase0_context_bytes == 500
+    assert snap.max_bytes == 2048
+    assert snap.max_context_bytes == 500
 
 
 def test_write_raw_rejects_unknown_top_level_key(cfg_path: Path):
@@ -136,10 +139,11 @@ def test_write_raw_rejects_non_dict_section(cfg_path: Path):
         mgr.write_raw({"mcp": "oops"})
 
 
-def test_mcp_servers_default_empty_tuple(cfg_path: Path):
+def test_mcp_servers_include_builtin_artemis_kb(cfg_path: Path):
     mgr = ConfigManager(path=cfg_path)
     snap = mgr.load_snapshot()
-    assert snap.mcp_servers == ()
+    names = {s["name"] for s in snap.mcp_servers}
+    assert "artemis-kb" in names
 
 
 def test_mcp_timeout_defaults(cfg_path: Path):

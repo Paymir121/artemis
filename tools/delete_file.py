@@ -6,7 +6,9 @@ def delete_file(path: str, sandbox: PathSandbox) -> DispatchResult:
     try:
         resolved = sandbox.validate(path, write=True)
     except PathSandboxError as e:
-        return DispatchResult(content=str(e), was_truncated=False, ok=False)
+        resolved = sandbox.permitted_write(path)
+        if resolved is None:
+            return DispatchResult(content=str(e), was_truncated=False, ok=False)
 
     if resolved.is_dir():
         return DispatchResult(

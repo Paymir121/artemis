@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from memory.manager import MemoryWriteDenied
+from sessions.manager import MemoryWriteDenied
 from sessions.manager import (
     InvalidSessionId, SessionMemoryStore, SessionNotFound, SessionStore, _ID_RE,
 )
@@ -52,6 +52,29 @@ class TestSessionCrud:
         sessions_a = store.list_sessions("C:/a")
         assert len(sessions_a) == 1
         assert sessions_a[0]["project_root"] == "C:/a"
+
+    def test_list_sessions_matches_equivalent_project_root(self, store):
+        store.create_session(project_root="C:/proj", task="t1")
+        found = store.list_sessions("C:/proj/")
+        assert len(found) == 1
+        assert found[0]["task"] == "t1"
+
+    def test_list_projects_distinct_roots_with_counts(self, store):
+        store.create_session(project_root="C:/a", task="t1")
+        store.create_session(project_root="C:/b", task="t2")
+        store.create_session(project_root="C:/a", task="t3")
+        projects = store.list_projects()
+        by_root = {p["project_root"]: p for p in projects}
+        assert set(by_root) == {"C:/a", "C:/b"}
+        assert by_root["C:/a"]["session_count"] == 2
+        assert by_root["C:/b"]["session_count"] == 1
+
+    def test_list_projects_groups_equivalent_roots(self, store):
+        store.create_session(project_root="C:/proj", task="t1")
+        store.create_session(project_root="C:/proj/", task="t2")
+        projects = store.list_projects()
+        assert len(projects) == 1
+        assert projects[0]["session_count"] == 2
 
     def test_list_sessions_sorted_created_at_desc(self, store):
         first = store.create_session(project_root="C:/a", task="first")

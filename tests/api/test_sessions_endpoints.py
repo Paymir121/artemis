@@ -10,13 +10,41 @@ from sessions.manager import SessionStore
 def _isolate(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "_config_mgr", ConfigManager(path=tmp_path / "config.json"))
     monkeypatch.setattr(server, "_session_store", SessionStore(db_path=tmp_path / "test.sqlite3"))
-    server._current_run.update({
-        "status": "idle", "session_id": None, "project_root": None, "_cancel_event": None,
-    })
+    server._current_run.reset()
     yield
-    server._current_run.update({
-        "status": "idle", "session_id": None, "project_root": None, "_cancel_event": None,
-    })
+    server._current_run.reset()
+
+
+async def test_list_projects_returns_distinct_roots():
+    server._session_store.create_session(project_root="C:/a", task="t1")
+    server._session_store.create_session(project_root="C:/b", task="t2")
+    server._session_store.create_session(project_root="C:/a", task="t3")
+
+    result = await server.list_projects()
+
+    by_root = {p["project_root"]: p for p in result["projects"]}
+    assert set(by_root) == {"C:/a", "C:/b"}
+    assert by_root["C:/a"]["session_count"] == 2
+    assert by_root["C:/b"]["session_count"] == 1
+
+
+async def test_list_projects_includes_work_dir_without_sessions():
+    server._config_mgr.write_raw({"work_dir": "C:/orphan"})
+
+    result = await server.list_projects()
+
+    assert result["projects"][0]["project_root"] == "C:/orphan"
+    assert result["projects"][0]["session_count"] == 0
+
+
+async def test_list_projects_does_not_duplicate_work_dir_already_in_sessions():
+    server._config_mgr.write_raw({"work_dir": "C:/a"})
+    server._session_store.create_session(project_root="C:/a", task="t1")
+
+    result = await server.list_projects()
+
+    assert [p["project_root"] for p in result["projects"]] == ["C:/a"]
+    assert result["projects"][0]["session_count"] == 1
 
 
 async def test_list_sessions_filters_by_project_root():
@@ -79,8 +107,8 @@ async def test_delete_unknown_session_returns_404():
 
 async def test_delete_running_session_returns_409():
     sid = server._session_store.create_session(project_root="C:/a", task="t")
-    server._current_run["status"] = "running"
-    server._current_run["session_id"] = sid
+    server._current_run.status = "running"
+    server._current_run.session_id = sid
 
     with pytest.raises(HTTPException) as exc:
         await server.delete_session(sid)

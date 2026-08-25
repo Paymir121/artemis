@@ -6,8 +6,8 @@ import pytest
 from core.context_budget import ContextBudget
 from core.dispatch_result import DispatchResult
 from events.event_types import RUN_CANCELLED, STEP_START
-from memory.manager import MemoryManager
 from orchestrator.orchestrator import Orchestrator
+from tests.conftest import make_session_memory
 
 
 class FakeRegistry:
@@ -28,9 +28,8 @@ def _plan_raw(steps):
 @pytest.fixture
 def orch_factory(tmp_root, sandbox, recording_bus):
     def _make(registry, cancel_event=None):
-        memory = MemoryManager(memory_dir=tmp_root / ".artemis_memory", writable_files=["session.md"])
         return Orchestrator(
-            registry=registry, memory=memory, bus=recording_bus, sandbox=sandbox,
+            registry=registry, memory=make_session_memory(tmp_root), bus=recording_bus, sandbox=sandbox,
             budget=ContextBudget(131072), project_root=tmp_root, cancel_event=cancel_event,
         )
     return _make
@@ -45,7 +44,7 @@ def test_pre_cancelled_run_executes_no_steps(orch_factory, recorded_events):
     result = orch.run_plan(_plan_raw([{"action": "READ", "path": "a.py"}]))
 
     assert result is False
-    assert orch._state == Orchestrator.CANCELLED
+    assert orch.state == Orchestrator.CANCELLED
     assert registry.calls == []  # never even reached the tool dispatch
     assert any(e.kind == RUN_CANCELLED for e in recorded_events)
     assert not any(e.kind == STEP_START for e in recorded_events)
@@ -76,7 +75,7 @@ def test_cancellation_mid_plan_stops_before_next_step(orch_factory, recorded_eve
     result = orch.run_plan(plan)
 
     assert result is False
-    assert orch._state == Orchestrator.CANCELLED
+    assert orch.state == Orchestrator.CANCELLED
     assert registry.calls == ["read_file"]  # second step never dispatched
 
 
@@ -85,5 +84,5 @@ def test_no_cancel_event_behaves_like_before(orch_factory, recorded_events):
     orch = orch_factory(registry, cancel_event=None)
 
     assert orch.run_plan(_plan_raw([{"action": "READ", "path": "a.py"}])) is True
-    assert orch._state == Orchestrator.EXECUTING
+    assert orch.state == Orchestrator.EXECUTING
     assert not any(e.kind == RUN_CANCELLED for e in recorded_events)

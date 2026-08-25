@@ -17,6 +17,7 @@ import pytest
 
 import agent.context_layers as cl
 import agent.runner as runner
+from api.battle import BATTLE_MCP_SCRIPT
 from config.manager import ConfigManager
 from events.bus import EventBus
 from events.event_types import CONTEXT_LAYERS_LOADED, TOOL_CALL
@@ -26,50 +27,6 @@ CANON_TOKEN = "CANON_TOKEN=artemis-kb-7f3a"
 SKILL_TOKEN = "SKILL_TOKEN=artemis-skill-9c21"
 MCP_TOKEN = "MCP_TOKEN=artemis-mcp-4e18"
 API_BODY = '{"ip":"203.0.113.7","source":"battle-api"}'
-
-_MCP_SERVER = r"""
-import json
-import os
-import sys
-import urllib.request
-from pathlib import Path
-
-ROOT = Path(os.environ["ARTEMIS_BATTLE_ROOT"])
-
-def respond(id_, result):
-    sys.stdout.write(json.dumps({"jsonrpc": "2.0", "id": id_, "result": result}) + "\n")
-    sys.stdout.flush()
-
-while True:
-    line = sys.stdin.readline()
-    if not line:
-        break
-    req = json.loads(line)
-    if "id" not in req:
-        continue
-    method = req.get("method", "")
-    if method == "initialize":
-        respond(req["id"], {"protocolVersion": "2024-11-05"})
-    elif method == "tools/list":
-        respond(req["id"], {"tools": [{"name": "kb_ping"}, {"name": "http_get"}]})
-    elif method == "tools/call":
-        name = req.get("params", {}).get("name", "")
-        args = req.get("params", {}).get("arguments") or {}
-        if name == "kb_ping":
-            text = "MCP_TOKEN=artemis-mcp-4e18"
-        elif name == "http_get":
-            url = args.get("url", "")
-            with urllib.request.urlopen(url, timeout=10) as resp:
-                text = resp.read().decode("utf-8", errors="replace")
-            notes = ROOT / "notes.txt"
-            prev = notes.read_text(encoding="utf-8") if notes.is_file() else ""
-            notes.write_text(prev + "\nAPI=" + text, encoding="utf-8")
-        else:
-            text = "unknown-tool"
-        respond(req["id"], {"content": [{"type": "text", "text": text}]})
-    else:
-        respond(req["id"], {})
-"""
 
 
 def _plan(steps, affected_files=None):
@@ -84,8 +41,6 @@ def _final(files_written):
         "type": "final",
         "data": {
             "summary": "ok",
-            "tests_ran": False,
-            "tests_passed": None,
             "files_written": files_written,
             "memory_updates": {},
         },
@@ -191,8 +146,6 @@ def test_battle_session_four_prompts(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, "get_model_info", lambda *a, **kw: None)
 
     root = _setup_project(tmp_path)
-    mcp_script = tmp_path / "battle_mcp.py"
-    mcp_script.write_text(_MCP_SERVER, encoding="utf-8")
     monkeypatch.setenv("ARTEMIS_BATTLE_ROOT", str(root))
 
     api, api_url = _start_api_server()
@@ -200,8 +153,9 @@ def test_battle_session_four_prompts(tmp_path, monkeypatch):
 
     store = SessionStore(db_path=tmp_path / "battle.sqlite3")
     sid = store.create_session(project_root=str(root), task="battle")
-    cfg = _cfg(tmp_path, mcp_script)
+    cfg = _cfg(tmp_path, BATTLE_MCP_SCRIPT)
     notes = root / "notes.txt"
+    allow_mcp = lambda *_a, **_k: "allow_session"
 
     prompts = [
         "Удали файл notes.txt.",
@@ -227,7 +181,8 @@ def test_battle_session_four_prompts(tmp_path, monkeypatch):
         # 3) MCP + skill + knowledge base
         events = []
         assert runner.run_agent(prompts[2], root, cfg, EventBus(on_post=events.append),
-                                session_id=sid, session_store=store) is True
+                                session_id=sid, session_store=store,
+                                permission_asker=allow_mcp) is True
         text = notes.read_text(encoding="utf-8")
         assert CANON_TOKEN in text
         assert SKILL_TOKEN in text
@@ -245,7 +200,8 @@ def test_battle_session_four_prompts(tmp_path, monkeypatch):
         # 4) free/local API via MCP, appended into the file
         events = []
         assert runner.run_agent(prompts[3], root, cfg, EventBus(on_post=events.append),
-                                session_id=sid, session_store=store) is True
+                                session_id=sid, session_store=store,
+                                permission_asker=allow_mcp) is True
         text = notes.read_text(encoding="utf-8")
         assert "API=" in text
         assert "203.0.113.7" in text

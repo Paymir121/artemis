@@ -9,9 +9,9 @@ from llm.client import LLMError
 @pytest.fixture(autouse=True)
 def _isolate(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "_config_mgr", ConfigManager(path=tmp_path / "config.json"))
-    server._current_run["status"] = "idle"
+    server._current_run.reset()
     yield
-    server._current_run["status"] = "idle"
+    server._current_run.reset()
 
 
 def _ok_result(model: str = "qwen/qwen3.5-9b") -> dict:
@@ -62,7 +62,7 @@ async def test_benchmark_uses_config_model_when_omitted(monkeypatch):
 
 
 async def test_benchmark_rejects_during_active_run():
-    server._current_run["status"] = "running"
+    server._current_run.status = "running"
     with pytest.raises(HTTPException) as exc:
         await server.post_model_benchmark({"model": "m"})
     assert exc.value.status_code == 409

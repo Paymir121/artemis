@@ -13,8 +13,6 @@ def _plan(steps, affected_files=None, memory_update_needed=False):
 def _final(**overrides):
     data = {
         "summary": "did the thing",
-        "tests_ran": False,
-        "tests_passed": None,
         "files_written": [],
         "memory_updates": {},
     }
@@ -47,6 +45,15 @@ class TestPlan:
     def test_read_only_plan_does_not_require_affected_files(self):
         validate_response(_plan([{"action": "READ", "path": "a.py"}], affected_files=None))
 
+    def test_optional_summary_must_be_string(self):
+        validate_response(_plan([{"action": "READ", "path": "a.py"}]))
+        obj = _plan([{"action": "READ", "path": "a.py"}])
+        obj["data"]["summary"] = "fix isolation in sessions/manager.py"
+        validate_response(obj)
+        obj["data"]["summary"] = 1
+        with pytest.raises(ValidationError, match="summary must be a string"):
+            validate_response(obj)
+
     def test_unknown_action_rejected(self):
         with pytest.raises(ValidationError, match="not in"):
             validate_response(_plan([{"action": "BOGUS", "path": "a.py"}]))
@@ -64,10 +71,10 @@ class TestPlan:
         with pytest.raises(ValidationError, match="server"):
             validate_response(_plan([{"action": "MCP", "tool": "search"}]))
 
-    def test_mcp_valid_defaults_path_to_tool(self):
+    def test_mcp_valid_without_path(self):
         plan = _plan([{"action": "MCP", "server": "s", "tool": "search"}])
         validate_response(plan)
-        assert plan["data"]["steps"][0]["path"] == "search"
+        assert "path" not in plan["data"]["steps"][0]
 
     def test_mcp_args_must_be_object(self):
         with pytest.raises(ValidationError, match="args must be an object"):
@@ -85,17 +92,6 @@ class TestPlan:
 class TestFinal:
     def test_valid_no_tests(self):
         validate_response(_final())
-
-    def test_tests_passed_must_be_null_when_not_ran(self):
-        with pytest.raises(ValidationError, match="must be null"):
-            validate_response(_final(tests_ran=False, tests_passed=True))
-
-    def test_tests_passed_must_be_bool_when_ran(self):
-        with pytest.raises(ValidationError, match="must be boolean"):
-            validate_response(_final(tests_ran=True, tests_passed=None))
-
-    def test_tests_ran_true_with_bool_passed_ok(self):
-        validate_response(_final(tests_ran=True, tests_passed=False))
 
     def test_files_written_must_be_list(self):
         with pytest.raises(ValidationError, match="files_written must be a list"):

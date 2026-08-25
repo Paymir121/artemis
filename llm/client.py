@@ -106,26 +106,6 @@ def get_model_info(model: str, base_url: str = LM_STUDIO_BASE) -> ModelInfo | No
     return None
 
 
-def get_model_context_window(model: str, base_url: str = LM_STUDIO_BASE) -> int | None:
-    """Return effective context window for *model*. Loaded context preferred over rated max."""
-    info = get_model_info(model, base_url)
-    if info:
-        return info.effective_context
-    # fallback: OpenAI-compat endpoint (older LM Studio)
-    req = urllib.request.Request(f"{base_url}/models", method="GET")
-    try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            data = json.loads(resp.read())
-        for m in data.get("data", []):
-            if m.get("id") == model:
-                ctx = m.get("context_length") or m.get("max_context_length")
-                if ctx:
-                    return int(ctx)
-    except Exception:
-        pass
-    return None
-
-
 _BENCH_PROMPT = (
     "Write a short story about a cat who writes Python code. "
     "About 200 words. Do not ask questions."

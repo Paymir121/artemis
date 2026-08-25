@@ -3,14 +3,17 @@ Agent runner — all agent execution logic.
 Imported by the API server; no CLI prompts here.
 """
 
+import dataclasses
 import fnmatch
+import json
 import threading
 import time
 from pathlib import Path
 
 from agent.code_stripper import strip_for_context
 from agent.context_layers import (
-    extra_read_roots, canon_sources, load_canon, select_skills, skills_catalog, skills_context,
+    extra_read_roots, extra_write_roots, vault_root, canon_sources, load_canon,
+    load_vault_index, select_skills, skills_catalog, skills_context,
 )
 from agent.symbol_index import build_symbol_index_for_file
 from config.manager import ConfigSnapshot
@@ -19,25 +22,32 @@ from core.path_sandbox import PathSandbox
 from events.bus import EventBus
 from events.event_types import (
     Event, LLM_CALL_START, LLM_CALL_END, RUN_CANCELLED, REPAIR_ATTEMPT, ERROR,
+    ERROR_RECOVERY_ATTEMPT,
     CONTEXT_LAYERS_LOADED, CONTEXT_ENV_DETECTED, REASONING_SUMMARY,
+    MCP_TOOLS_DISCOVERED,
     TOOL_CALL, TOOL_RESULT, EXEC_STEP_FAILED, STEP_START, STEP_DONE,
+    PERMISSION_REQUEST, PERMISSION_RESOLVED,
 )
 from llm.client import chat, LLMError, get_model_info, ModelInfo
 from llm.prompts import (
     plan_messages, final_messages, file_request_messages,
     compress_messages, classify_messages,
-    plan_repair_messages, final_repair_messages,
-    PLAN_JSON_SCHEMA, response_format_for,
+    plan_repair_messages, final_repair_messages, error_recovery_messages,
+    plan_after_research_messages, plan_change_retry_messages,
+    PLAN_JSON_SCHEMA, response_format_for, format_mcp_tools,
 )
 from logger.logger import py_logger
-from orchestrator.orchestrator import Orchestrator
+from orchestrator.orchestrator import ApprovalGate, Orchestrator
 from schema.parser import parse_response, ParseError
 from schema.validator import validate_response, ValidationError
 from sessions.manager import SessionMemoryStore, SessionStore, format_conversation
 from tools.read_file import is_absent_read
 from tools.registry import ToolRegistry
+from core.permissions import is_permission_denied, is_sandbox_escape
 
 _SKIP_DIRS = {".venv", "__pycache__", ".git", "output", ".artemis_memory", ".idea"}
+# Install-stub vault in the repo — live KB is ~/.artemis/vault via the vault/ alias.
+_SKIP_PATH_PREFIXES = (".artemis/vault/",)
 _ARTEMISIGNORE = ".artemisignore"
 
 
@@ -46,6 +56,8 @@ def run_agent(
     cancel_event: "threading.Event | None" = None,
     session_id: str | None = None,
     session_store: "SessionStore | None" = None,
+    approval_gate: "ApprovalGate | None" = None,
+    permission_asker=None,
 ) -> bool:
     """Execute the full agent pipeline (phases 0–4). Returns True on success.
 
@@ -53,14 +65,23 @@ def run_agent(
     sessions/manager.py). Callers that don't pass them (existing tests, ad-hoc
     scripts) get a throwaway in-memory store — never touches the real
     artemis.sqlite3 unless api/server.py explicitly wires it in.
+
+    approval_gate (orchestrator/orchestrator.py) gates the plan and/or each
+    mutating step on user approval, per cfg.execution_mode — see api/server.py's
+    /run, /run/approve, /run/reject. None (existing tests, ad-hoc scripts)
+    means no gating at all, identical to today's behavior.
+
+    permission_asker(request_id, action, target, reason, detail) -> decision
+    blocks the run thread until the human allows/denies a sandbox-escape
+    READ/WRITE/DELETE, or any RUN/MCP call. None (tests, CLI) denies and
+    skips the step rather than failing the run.
     """
     if session_store is None:
         session_store = SessionStore(db_path=":memory:")
     if session_id is None:
         session_id = session_store.create_session(project_root=str(root), task=task, model=cfg.model)
     session_store.add_user_turn(session_id, task)
-    import dataclasses as _dc
-    cfg = _dc.replace(cfg, model=_resolve_model(task, cfg, bus, cancel_event))
+    cfg = dataclasses.replace(cfg, model=_resolve_model(task, cfg, bus, cancel_event))
 
     # ── Query model info from LM Studio native API ────────────────────────
     model_info = get_model_info(cfg.model, cfg.base_url)
@@ -78,7 +99,7 @@ def run_agent(
             f"loaded={loaded_ctx:,}" if loaded_ctx else "loaded=unknown",
             f"max={max_ctx:,}" if max_ctx else None,
             f"plan_max={cfg.plan_max_tokens}",
-            f"budget={cfg.read_file_budget_bytes:,}b",
+            f"budget={cfg.max_bytes:,}b",
         ]
         py_logger.info("CONTEXT  " + "  |  ".join(p for p in _ctx_parts if p))
         if model_info.capabilities:
@@ -94,7 +115,7 @@ def run_agent(
                     f"(loaded_ctx={effective_ctx} − {_PROMPT_RESERVE} reserved). "
                     f"Capping to {safe_plan_tokens}."
                 )
-                cfg = _dc.replace(cfg, plan_max_tokens=safe_plan_tokens)
+                cfg = dataclasses.replace(cfg, plan_max_tokens=safe_plan_tokens)
             if effective_ctx < 8192:
                 py_logger.warning(
                     f"Context window is only {effective_ctx:,} tokens — "
@@ -105,11 +126,16 @@ def run_agent(
             f"MODEL  {cfg.model}"
             f"  |  info=unknown (LM Studio native API unavailable)"
             f"  |  plan_max_tokens={cfg.plan_max_tokens}"
-            f"  |  budget={cfg.read_file_budget_bytes:,} bytes"
+            f"  |  budget={cfg.max_bytes:,} bytes"
         )
 
-    sandbox       = PathSandbox(root, extra_read_roots=extra_read_roots(cfg))
-    budget        = ContextBudget(cfg.read_file_budget_bytes)
+    sandbox       = PathSandbox(
+        root,
+        extra_read_roots=extra_read_roots(cfg),
+        extra_write_roots=extra_write_roots(cfg),
+        vault_root=vault_root(cfg) if cfg.context_layers_enabled else None,
+    )
+    budget        = ContextBudget(cfg.max_bytes)
     mcp_servers   = list(cfg.mcp_servers)
     # Filled in during Phase 0 context assembly below — lets an explicit READ
     # step for a file already loaded into context skip a second disk read.
@@ -125,7 +151,7 @@ def run_agent(
     # sessions/manager.py's SessionMemoryStore (same read_file/write_file interface).
     memory        = SessionMemoryStore(session_store, session_id)
 
-    layered_context   = _load_layered_context(task, root, cfg, memory, bus)
+    layered_context, skills_selected = _load_layered_context(task, root, cfg, memory, bus)
     conversation      = _conversation_prefix(session_store, session_id, task)
     full_system_prefix = "\n\n".join(
         p for p in (layered_context, conversation, cfg.system_prefix) if p
@@ -139,6 +165,10 @@ def run_agent(
         budget=budget,
         project_root=root,
         cancel_event=cancel_event,
+        approval_gate=approval_gate,
+        permission_asker=permission_asker,
+        permission_rules=cfg.permissions_always_allow,
+        run_timeout=cfg.run_command_timeout_seconds,
     )
 
     try:
@@ -172,9 +202,11 @@ def run_agent(
 
         py_logger.info(f"Context ready: {len(context)} chars")
 
+        mcp_tools_text = _describe_mcp_tools(registry, bus)
+
         # ── Phase 1: plan ─────────────────────────────────────────────────
         py_logger.info(f"Requesting plan from LLM (plan_max_tokens={cfg.plan_max_tokens})...")
-        plan_cfg = _dc.replace(cfg, max_tokens=cfg.plan_max_tokens)
+        plan_cfg = dataclasses.replace(cfg, max_tokens=cfg.plan_max_tokens)
         plan_format = (
             response_format_for(PLAN_JSON_SCHEMA, "plan")
             if _supports_structured_output(cfg, model_info) else None
@@ -184,6 +216,8 @@ def run_agent(
                 task, str(root), context,
                 enable_thinking=cfg.enable_thinking,
                 system_prefix=full_system_prefix,
+                mcp_tools=mcp_tools_text,
+                execution_mode=_execution_mode(approval_gate, cfg),
             ),
             plan_cfg, bus, "plan", cancel_event, plan_format,
         )
@@ -203,6 +237,8 @@ def run_agent(
                     task, str(root), tree_only,
                     enable_thinking=cfg.enable_thinking,
                     system_prefix=full_system_prefix,
+                    mcp_tools=mcp_tools_text,
+                    execution_mode=_execution_mode(approval_gate, cfg),
                 ),
                 plan_cfg, bus, "plan_retry", cancel_event,
             )
@@ -210,42 +246,123 @@ def run_agent(
                 py_logger.info(f"Retry plan received ({len(plan_raw2)} chars)")
                 plan_raw = plan_raw2
 
-        # ── Phase 2: execute (bounded repair loop on a malformed plan) ─────
-        py_logger.info("Executing plan...")
-        plan_repair_attempt = 0
-        while not orch.run_plan(plan_raw):
-            if orch._state != Orchestrator.ABORTED:
-                # WRITE/DELETE/VALIDATE/MCP failure, non-skippable READ, or cancel — not a schema repair
-                py_logger.error(f"Execution FAILED — state: {orch._state}")
+        exec_mode = _execution_mode(approval_gate, cfg)
+        first_mutating = _plan_is_mutating(plan_raw)
+        approved_plan = ""
+
+        # ── Plan-level approval gate (execution_mode == "plan") ─────────
+        # READ/VALIDATE-only plans are research: run them without a pause,
+        # then ask for a reviewable change plan (WRITE and/or data.summary)
+        # and always gate THAT. Gating a list of READs is not useful.
+        if approval_gate is not None and first_mutating:
+            if not approval_gate.request("plan", _plan_preview(plan_raw), cancel_event, bus):
+                py_logger.warning("Plan rejected by user")
                 return False
-            if plan_repair_attempt >= cfg.repair_retries:
-                py_logger.error(f"Plan repair exhausted after {plan_repair_attempt} attempt(s)")
-                return False
-            plan_repair_attempt += 1
-            error_msg = _last_error_message(bus)
-            bus.post(Event(kind=REPAIR_ATTEMPT, data={
-                "response_type": "plan", "attempt": plan_repair_attempt,
-                "max_attempts": cfg.repair_retries, "reason": error_msg,
-            }))
-            py_logger.warning(f"Plan repair attempt {plan_repair_attempt}/{cfg.repair_retries}: {error_msg}")
-            repaired = _llm_with_retry(
-                plan_repair_messages(
-                    task, str(root), context, plan_raw, error_msg,
-                    enable_thinking=cfg.enable_thinking, system_prefix=full_system_prefix,
-                ),
-                plan_cfg, bus, "plan_repair", cancel_event, plan_format,
-            )
-            if repaired is None:
-                return False
-            plan_raw = repaired
-            # The old Orchestrator is guaranteed ABORTED before any step ran
-            # (parse/validate fails before execution starts — see
-            # Orchestrator._ingest_plan) — safe to replace for the retry.
-            orch = Orchestrator(
+            approved_plan = _plan_summary(plan_raw)
+
+        def _make_orch() -> Orchestrator:
+            return Orchestrator(
                 registry=registry, memory=memory, bus=bus, sandbox=sandbox,
                 budget=budget, project_root=root, cancel_event=cancel_event,
+                approval_gate=approval_gate,
+                permission_asker=permission_asker,
+                permission_rules=cfg.permissions_always_allow,
+                run_timeout=cfg.run_command_timeout_seconds,
             )
-        py_logger.info(f"Plan executed — files written: {orch._written}")
+
+        # ── Phase 2: execute (bounded repair loop on a malformed plan) ─────
+        py_logger.info("Executing plan...")
+        orch, plan_raw, abort = _execute_plan_with_repair(
+            orch=orch, plan_raw=plan_raw, task=task, root=root, context=context,
+            cfg=cfg, plan_cfg=plan_cfg, bus=bus, cancel_event=cancel_event,
+            plan_format=plan_format, full_system_prefix=full_system_prefix,
+            mcp_tools_text=mcp_tools_text, exec_mode=exec_mode,
+            make_orch=_make_orch,
+        )
+        if abort:
+            return False
+
+        # Plan mode: after research (or an empty first plan), get a reviewable
+        # proposal, always show the approval card, execute only mutating steps.
+        if (
+            exec_mode == "plan"
+            and not first_mutating
+            and orch.state == Orchestrator.EXECUTING
+        ):
+            py_logger.info("Research plan done — requesting change plan for approval...")
+            research_log = _truncate_log(
+                _digest_events_for_final(bus.all()), _FINAL_LOG_MAX_CHARS,
+            )
+            change_raw = _request_change_plan(
+                task=task, root=root, context=context, research_log=research_log,
+                cfg=cfg, plan_cfg=plan_cfg, bus=bus, cancel_event=cancel_event,
+                plan_format=plan_format, full_system_prefix=full_system_prefix,
+                mcp_tools_text=mcp_tools_text, exec_mode=exec_mode,
+            )
+            if change_raw is None:
+                return False
+            plan_raw = change_raw
+            py_logger.info(f"Change plan received ({len(plan_raw)} chars)")
+            if approval_gate is not None:
+                if not approval_gate.request("plan", _plan_preview(plan_raw), cancel_event, bus):
+                    py_logger.warning("Plan rejected by user")
+                    return False
+            approved_plan = _plan_summary(plan_raw)
+            if _plan_is_mutating(plan_raw):
+                py_logger.info("Executing change plan...")
+                orch, plan_raw, abort = _execute_plan_with_repair(
+                    orch=orch, plan_raw=plan_raw, task=task, root=root,
+                    context=context, cfg=cfg, plan_cfg=plan_cfg, bus=bus,
+                    cancel_event=cancel_event, plan_format=plan_format,
+                    full_system_prefix=full_system_prefix,
+                    mcp_tools_text=mcp_tools_text, exec_mode=exec_mode,
+                    make_orch=_make_orch,
+                )
+                if abort:
+                    return False
+            else:
+                py_logger.info("Proposal approved — no mutating steps, going to final")
+
+        # ── Phase 2b: error recovery (bounded loop on a real execution failure)
+        # Distinct from the schema-repair loop above: some steps may already
+        # have run, so the SAME Orchestrator is reused (orch.resume()) instead
+        # of replaced — replacing it would lose _written/_step_index.
+        error_recovery_attempt = 0
+        while orch.state == Orchestrator.FAILED:
+            if error_recovery_attempt >= cfg.error_recovery_retries:
+                py_logger.error(f"Error recovery exhausted after {error_recovery_attempt} attempt(s)")
+                return False
+            error_recovery_attempt += 1
+            action, path, reason = _last_exec_failure(bus)
+            bus.post(Event(kind=ERROR_RECOVERY_ATTEMPT, data={
+                "attempt": error_recovery_attempt, "max_attempts": cfg.error_recovery_retries,
+                "action": action, "path": path, "reason": reason,
+            }))
+            py_logger.warning(
+                f"Error recovery attempt {error_recovery_attempt}/{cfg.error_recovery_retries}: "
+                f"{action} {path}: {reason}"
+            )
+            recovery_raw = _llm_with_retry(
+                error_recovery_messages(
+                    task, str(root), context, orch.written, action, path, reason,
+                    enable_thinking=cfg.enable_thinking, system_prefix=full_system_prefix,
+                    mcp_tools=mcp_tools_text,
+                    execution_mode=_execution_mode(approval_gate, cfg),
+                ),
+                plan_cfg, bus, "error_recovery", cancel_event, plan_format,
+            )
+            if recovery_raw is None:
+                return False
+            orch.resume()
+            orch.run_plan(recovery_raw)
+            # Loop re-checks orch.state: EXECUTING → success (exits), FAILED →
+            # retry, ABORTED (malformed recovery JSON) → exits and is handled
+            # below (not retried — keeps this loop's budget for real failures).
+
+        if orch.state != Orchestrator.EXECUTING:
+            py_logger.error(f"Execution FAILED — state: {orch.state}")
+            return False
+        py_logger.info(f"Plan executed — files written: {orch.written}")
 
         # ── Phase 3: final summary ───────────────────────────────────────
         py_logger.info("Requesting final summary from LLM...")
@@ -256,8 +373,10 @@ def run_agent(
         events_log = _truncate_log(events_log, _FINAL_LOG_MAX_CHARS)
         final_raw  = _llm_with_retry(
             final_messages(
-                task, orch._written, events_log, context=context,
-                memory_update_needed=orch._memory_update_needed,
+                task, orch.written, events_log, context=context,
+                conversation=conversation,
+                approved_plan=approved_plan,
+                memory_update_needed=orch.memory_update_needed,
                 enable_thinking=cfg.enable_thinking,
             ),
             cfg, bus, "final", cancel_event,
@@ -271,7 +390,7 @@ def run_agent(
         py_logger.info("Completing session...")
         final_repair_attempt = 0
         success = orch.complete(final_raw)
-        while not success and orch._state == Orchestrator.EXECUTING:
+        while not success and orch.state == Orchestrator.EXECUTING:
             if final_repair_attempt >= cfg.repair_retries:
                 orch.abort(f"final response repair exhausted after {final_repair_attempt} attempt(s)")
                 break
@@ -284,8 +403,10 @@ def run_agent(
             py_logger.warning(f"Final repair attempt {final_repair_attempt}/{cfg.repair_retries}: {error_msg}")
             repaired = _llm_with_retry(
                 final_repair_messages(
-                    task, orch._written, events_log, final_raw, error_msg,
-                    context=context, memory_update_needed=orch._memory_update_needed,
+                    task, orch.written, events_log, final_raw, error_msg,
+                    context=context, conversation=conversation,
+                    approved_plan=approved_plan,
+                    memory_update_needed=orch.memory_update_needed,
                     enable_thinking=cfg.enable_thinking,
                 ),
                 cfg, bus, "final_repair", cancel_event,
@@ -297,9 +418,23 @@ def run_agent(
             success = orch.complete(final_raw)
 
         if success:
-            py_logger.success(f"Agent finished — SUCCESS  files={orch._written}")
+            from agent.vault_writeback import ensure_vault_writeback
+            summary = getattr(orch, "_final_summary", None) or _session_end_summary(bus)
+            extra = ensure_vault_writeback(
+                task=task,
+                summary=summary,
+                written=list(orch.written),
+                skills_selected=skills_selected,
+                sandbox=sandbox,
+                cfg=cfg,
+            )
+            if extra:
+                for path in extra:
+                    if path not in orch._written:
+                        orch._written.append(path)
+            py_logger.success(f"Agent finished — SUCCESS  files={orch.written}")
         else:
-            py_logger.error(f"Agent finished — FAILED  state={orch._state}")
+            py_logger.error(f"Agent finished — FAILED  state={orch.state}")
 
         return success
     finally:
@@ -341,7 +476,10 @@ def _collect_files(root: Path, ignore_patterns: list[str] | None = None) -> list
         rel = path.relative_to(root)
         if any(part in _SKIP_DIRS for part in rel.parts):
             continue
-        if patterns and _is_ignored(rel.as_posix(), patterns):
+        rel_posix = rel.as_posix()
+        if any(rel_posix == p.rstrip("/") or rel_posix.startswith(p) for p in _SKIP_PATH_PREFIXES):
+            continue
+        if patterns and _is_ignored(rel_posix, patterns):
             continue
         files.append(path)
     return files
@@ -400,7 +538,7 @@ def _build_symbol_context(root: Path, files: list[Path], cfg: ConfigSnapshot) ->
         if path.suffix != ".py":
             continue
         block = build_symbol_index_for_file(path, root)
-        if total + len(block) > cfg.phase0_context_bytes:
+        if total + len(block) > cfg.max_context_bytes:
             break
         blocks.append(block)
         total += len(block)
@@ -415,6 +553,27 @@ def _build_file_tree(root: Path, files: list[Path]) -> str:
     return "\n".join(lines)
 
 
+def _file_block(
+    path: Path, root: Path, cfg: ConfigSnapshot,
+    content_cache: dict[str, str] | None,
+) -> str | None:
+    """Formatted file block for Phase-0 context, or None if unreadable."""
+    rel = path.relative_to(root).as_posix()
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    if content_cache is not None:
+        content_cache[str(path.resolve())] = text
+    if cfg.use_symbol_index and path.suffix == ".py" and len(text) > cfg.max_file_bytes:
+        return build_symbol_index_for_file(path, root)
+    if cfg.strip_comments and path.suffix == ".py":
+        text = strip_for_context(text, path.suffix)
+    if len(text) > cfg.max_file_bytes:
+        text = text[:cfg.max_file_bytes] + "\n... (truncated)"
+    return f"### {rel}\n```{path.suffix.lstrip('.')}\n{text}\n```\n"
+
+
 def _build_file_contents(
     root: Path, files: list[Path], cfg: ConfigSnapshot,
     content_cache: dict[str, str] | None = None,
@@ -422,25 +581,10 @@ def _build_file_contents(
     blocks: list[str] = ["## File contents\n"]
     total = sum(len(b) for b in blocks)
     for path in files:
-        rel = path.relative_to(root).as_posix()
-        try:
-            text = path.read_text(encoding="utf-8", errors="replace")
-        except OSError:
+        block = _file_block(path, root, cfg, content_cache)
+        if block is None:
             continue
-        if content_cache is not None:
-            content_cache[str(path.resolve())] = text
-
-        # Use symbol index for large Python files when enabled
-        if cfg.use_symbol_index and path.suffix == ".py" and len(text) > cfg.max_file_bytes:
-            block = build_symbol_index_for_file(path, root)
-        else:
-            if cfg.strip_comments and path.suffix == ".py":
-                text = strip_for_context(text, path.suffix)
-            if len(text) > cfg.max_file_bytes:
-                text = text[:cfg.max_file_bytes] + "\n... (truncated)"
-            block = f"### {rel}\n```{path.suffix.lstrip('.')}\n{text}\n```\n"
-
-        if total + len(block) > cfg.phase0_context_bytes:
+        if total + len(block) > cfg.max_context_bytes:
             break
         blocks.append(block)
         total += len(block)
@@ -451,25 +595,23 @@ def _build_selective_context(
     root: Path, files: list[Path], cfg: ConfigSnapshot,
     content_cache: dict[str, str] | None = None,
 ) -> str:
-    blocks: list[str] = [f"## File contents ({len(files)} files selected)\n"]
-    for path in files:
-        rel = path.relative_to(root).as_posix()
-        try:
-            text = path.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            blocks.append(f"### {rel}\n(unreadable)\n")
-            continue
-        if content_cache is not None:
-            content_cache[str(path.resolve())] = text
+    """Same per-file truncation as _file_block, plus max_context_bytes.
 
-        if cfg.use_symbol_index and path.suffix == ".py" and len(text) > cfg.max_file_bytes:
-            blocks.append(build_symbol_index_for_file(path, root))
-        else:
-            if cfg.strip_comments and path.suffix == ".py":
-                text = strip_for_context(text, path.suffix)
-            if len(text) > cfg.max_file_bytes:
-                text = text[:cfg.max_file_bytes] + "\n... (truncated)"
-            blocks.append(f"### {rel}\n```{path.suffix.lstrip('.')}\n{text}\n```\n")
+    Mega/large selection used to dump every chosen file with no total cap,
+    so the plan prompt could exceed LM Studio's loaded n_ctx (n_keep error).
+    """
+    header = f"## File contents ({len(files)} files selected)\n"
+    blocks: list[str] = [header]
+    total = len(header)
+    for path in files:
+        block = _file_block(path, root, cfg, content_cache)
+        if block is None:
+            rel = path.relative_to(root).as_posix()
+            block = f"### {rel}\n(unreadable)\n"
+        if total + len(block) > cfg.max_context_bytes:
+            break
+        blocks.append(block)
+        total += len(block)
     return "\n".join(blocks)
 
 
@@ -502,10 +644,201 @@ def _parse_file_request(raw: str, root: Path, all_files: list[Path]) -> list[Pat
 def _plan_parseable(raw: str) -> bool:
     """Quick check: is the plan string valid JSON with the expected shape?"""
     try:
-        obj = __import__("json").loads(raw)
+        obj = json.loads(raw)
         return isinstance(obj, dict) and obj.get("type") == "plan"
     except Exception:
         return False
+
+
+_MUTATING_ACTIONS = frozenset({"WRITE", "DELETE", "MCP", "RUN"})
+
+
+def _execution_mode(approval_gate, cfg) -> str:
+    if approval_gate is not None:
+        return approval_gate.mode or "auto"
+    return getattr(cfg, "execution_mode", None) or "auto"
+
+
+def _plan_preview(raw: str) -> dict:
+    """Best-effort human-readable summary of a plan for the approval UI. Falls
+    back to the raw text if it doesn't even parse — approval still needs
+    something to show; the schema-repair loop deals with fixing it later."""
+    try:
+        obj = parse_response(raw)
+        validate_response(obj)
+        data = obj.get("data", {})
+        preview = {
+            "steps": data.get("steps", []),
+            "affected_files": data.get("affected_files", []),
+        }
+        summary = data.get("summary")
+        if isinstance(summary, str) and summary.strip():
+            preview["summary"] = summary.strip()
+        return preview
+    except (ParseError, ValidationError):
+        return {"raw": raw[:2000]}
+
+
+def _plan_is_mutating(raw: str) -> bool:
+    preview = _plan_preview(raw)
+    if preview.get("raw") is not None:
+        return True
+    for step in preview.get("steps") or []:
+        if str(step.get("action") or "").upper() in _MUTATING_ACTIONS:
+            return True
+    return False
+
+
+def _plan_has_steps(raw: str) -> bool:
+    preview = _plan_preview(raw)
+    if preview.get("raw") is not None:
+        return True
+    return bool(preview.get("steps"))
+
+
+def _plan_is_research_only(raw: str) -> bool:
+    """True when the plan is a non-empty READ/VALIDATE-only research pass."""
+    preview = _plan_preview(raw)
+    if preview.get("raw") is not None:
+        return False
+    steps = preview.get("steps") or []
+    if not steps:
+        return False
+    return not _plan_is_mutating(raw)
+
+
+def _plan_summary(raw: str) -> str:
+    preview = _plan_preview(raw)
+    if preview.get("raw") is not None:
+        return ""
+    return str(preview.get("summary") or "").strip()
+
+
+def _is_reviewable_proposal(raw: str) -> bool:
+    return _plan_is_mutating(raw) or bool(_plan_summary(raw))
+
+
+def _drop_research_steps(raw: str) -> str:
+    """Strip READ/VALIDATE from a change plan so it can be shown for approval."""
+    try:
+        obj = parse_response(raw)
+        validate_response(obj)
+    except (ParseError, ValidationError):
+        return raw
+    data = obj.get("data") or {}
+    steps = [
+        s for s in (data.get("steps") or [])
+        if str((s or {}).get("action") or "").upper() not in {"READ", "VALIDATE"}
+    ]
+    data["steps"] = steps
+    obj["data"] = data
+    return json.dumps(obj, ensure_ascii=False)
+
+
+def _request_change_plan(
+    *,
+    task: str,
+    root: Path,
+    context: str,
+    research_log: str,
+    cfg: ConfigSnapshot,
+    plan_cfg: ConfigSnapshot,
+    bus: EventBus,
+    cancel_event,
+    plan_format,
+    full_system_prefix: str,
+    mcp_tools_text: str,
+    exec_mode: str,
+) -> str | None:
+    change_raw = _llm_with_retry(
+        plan_after_research_messages(
+            task, str(root), context, research_log,
+            enable_thinking=cfg.enable_thinking,
+            system_prefix=full_system_prefix,
+            mcp_tools=mcp_tools_text,
+            execution_mode=exec_mode,
+        ),
+        plan_cfg, bus, "change_plan", cancel_event, plan_format,
+    )
+    if change_raw is None:
+        return None
+    original = change_raw
+    change_raw = _drop_research_steps(change_raw)
+    if _is_reviewable_proposal(change_raw):
+        return change_raw
+    py_logger.warning("Change plan was research-only — retrying without READ steps")
+    retried = _llm_with_retry(
+        plan_change_retry_messages(
+            task, str(root), context, research_log, original,
+            enable_thinking=cfg.enable_thinking,
+            system_prefix=full_system_prefix,
+            mcp_tools=mcp_tools_text,
+            execution_mode=exec_mode,
+        ),
+        plan_cfg, bus, "change_plan_retry", cancel_event, plan_format,
+    )
+    if retried is None:
+        return change_raw
+    return _drop_research_steps(retried)
+
+
+def _execute_plan_with_repair(
+    *,
+    orch: Orchestrator,
+    plan_raw: str,
+    task: str,
+    root: Path,
+    context: str,
+    cfg: ConfigSnapshot,
+    plan_cfg: ConfigSnapshot,
+    bus: EventBus,
+    cancel_event,
+    plan_format,
+    full_system_prefix: str,
+    mcp_tools_text: str,
+    exec_mode: str,
+    make_orch,
+) -> tuple[Orchestrator, str, bool]:
+    """Run orch.run_plan with schema-repair retries.
+
+    Returns (orch, plan_raw, abort). abort=True means run_agent should return
+    False. FAILED is not abort — the caller runs error recovery.
+    """
+    plan_repair_attempt = 0
+    while not orch.run_plan(plan_raw):
+        if orch.state == Orchestrator.FAILED:
+            break
+        if orch.state != Orchestrator.ABORTED:
+            py_logger.error(f"Execution FAILED — state: {orch.state}")
+            return orch, plan_raw, True
+        if plan_repair_attempt >= cfg.repair_retries:
+            py_logger.error(f"Plan repair exhausted after {plan_repair_attempt} attempt(s)")
+            return orch, plan_raw, True
+        plan_repair_attempt += 1
+        error_msg = _last_error_message(bus)
+        bus.post(Event(kind=REPAIR_ATTEMPT, data={
+            "response_type": "plan", "attempt": plan_repair_attempt,
+            "max_attempts": cfg.repair_retries, "reason": error_msg,
+        }))
+        py_logger.warning(
+            f"Plan repair attempt {plan_repair_attempt}/{cfg.repair_retries}: {error_msg}"
+        )
+        repaired = _llm_with_retry(
+            plan_repair_messages(
+                task, str(root), context, plan_raw, error_msg,
+                enable_thinking=cfg.enable_thinking, system_prefix=full_system_prefix,
+                mcp_tools=mcp_tools_text, execution_mode=exec_mode,
+            ),
+            plan_cfg, bus, "plan_repair", cancel_event, plan_format,
+        )
+        if repaired is None:
+            return orch, plan_raw, True
+        plan_raw = repaired
+        # Schema errors abort before any step of THIS plan_raw ran. A prior
+        # research plan on the same instance may already have executed; replacing
+        # is still safe because research does not write files.
+        orch = make_orch()
+    return orch, plan_raw, False
 
 
 def _rejected_response_format(error_msg: str) -> bool:
@@ -514,6 +847,16 @@ def _rejected_response_format(error_msg: str) -> bool:
     handling, which preserves the response body for this)."""
     lowered = error_msg.lower()
     return "response_format" in lowered or "json_schema" in lowered
+
+
+def _is_context_overflow_error(error_msg: str) -> bool:
+    """Prompt already larger than the loaded context — retries send the same payload."""
+    lowered = error_msg.lower()
+    if "finish_reason=length" in lowered:
+        return True
+    if "n_keep" in lowered and "n_ctx" in lowered:
+        return True
+    return "greater than the context length" in lowered
 
 
 def _llm_with_retry(
@@ -554,9 +897,9 @@ def _llm_with_retry(
                 "phase": phase, "attempt": attempt, "ok": False,
                 "duration_ms": duration_ms, "error": msg,
             }))
-            if "finish_reason=length" in msg:
-                py_logger.warning(f"LLM truncated (context window too small): {msg}")
-                return None  # retrying won't help — context is the constraint
+            if _is_context_overflow_error(msg):
+                py_logger.warning(f"LLM context overflow (retrying won't help): {msg}")
+                return None
             if use_response_format is not None and _rejected_response_format(msg):
                 py_logger.warning(
                     f"Model rejected response_format (phase={phase}) — "
@@ -573,6 +916,17 @@ def _last_error_message(bus: EventBus) -> str:
     """Most recent ERROR event's message — fed back into a repair prompt."""
     errors = bus.by_kind(ERROR)
     return str(errors[-1].data.get("message", "")) if errors else "unknown error"
+
+
+def _last_exec_failure(bus: EventBus) -> tuple[str, str, str]:
+    """Most recent EXEC_STEP_FAILED event's (action, path, reason) — fed into
+    error_recovery_messages(). Distinct from _last_error_message(), which only
+    sees schema/parse ERROR events and is blind to real execution failures."""
+    failures = bus.by_kind(EXEC_STEP_FAILED)
+    if not failures:
+        return "", "", "unknown error"
+    data = failures[-1].data
+    return str(data.get("action", "")), str(data.get("path", "")), str(data.get("reason", ""))
 
 
 # Calibrate these against real LM Studio `capabilities` output (logged as
@@ -600,34 +954,57 @@ def _conversation_prefix(store: SessionStore, session_id: str, task: str) -> str
 
 def _load_layered_context(
     task: str, root: Path, cfg: ConfigSnapshot, memory, bus: EventBus,
-) -> str:
+) -> tuple[str, list[str]]:
     """Global + project canon + imported sources + prior-session memory +
-    matching skills — see agent/context_layers.py. Empty string (no event)
-    if context_layers is disabled or nothing was found; never fabricates
-    content and never raises on a missing/unreadable source."""
+    matching skills — see agent/context_layers.py. Returns (prefix, skill names).
+    Empty prefix if context_layers is disabled or nothing was found."""
     canon_text  = load_canon(root, cfg, memory)
     catalog     = skills_catalog(root, cfg)
     skills      = select_skills(task, root, cfg)
     skills_text = skills_context(skills, cfg)
-    combined    = "\n\n".join(part for part in (canon_text, catalog, skills_text) if part)
+    index_text  = load_vault_index(cfg)
+    skill_names = [s.name for s in skills]
+    combined    = "\n\n".join(
+        part for part in (canon_text, catalog, skills_text, index_text) if part
+    )
 
-    if canon_text or catalog or skills:
+    if canon_text or catalog or skills or index_text:
         bus.post(Event(kind=CONTEXT_LAYERS_LOADED, data={
             "canon_sources":   canon_sources(root, cfg),
-            "skills_selected": [s.name for s in skills],
+            "skills_selected": skill_names,
             "total_bytes":     len(combined.encode("utf-8")),
         }))
-    return combined
+    return combined, skill_names
 
 
-def _format_events(events: list) -> str:
-    return "\n".join(f"[{e.kind}] {e.data}" for e in events)
+def _session_end_summary(bus: EventBus) -> str:
+    from events.event_types import SESSION_END
+    for e in reversed(bus.all()):
+        if e.kind == SESSION_END:
+            return str((e.data or {}).get("summary") or "")
+    return ""
+
+
+def _describe_mcp_tools(registry: ToolRegistry, bus: EventBus) -> str:
+    """Discover this run's configured MCP tools once (empty string, zero I/O,
+    if cfg.mcp_servers is empty — see ToolRegistry.discover_mcp_tools) and
+    render them for the plan prompt. Reuses the registry's own _mcp_pool, so
+    a server actually called during execution doesn't pay a second
+    subprocess-spawn cost."""
+    discovered = registry.discover_mcp_tools()
+    if not discovered:
+        return ""
+    bus.post(Event(kind=MCP_TOOLS_DISCOVERED, data={
+        "servers": {name: [t.get("name") for t in tools] for name, tools in discovered.items()},
+    }))
+    return format_mcp_tools(discovered)
 
 
 _SKIP_EVENT_KINDS = frozenset({
     LLM_CALL_START, LLM_CALL_END, REASONING_SUMMARY,
     CONTEXT_LAYERS_LOADED, CONTEXT_ENV_DETECTED, TOOL_CALL,
-    STEP_START,
+    STEP_START, MCP_TOOLS_DISCOVERED,
+    PERMISSION_REQUEST, PERMISSION_RESOLVED,
 })
 _READ_EXCERPT_BUDGET = 6_000
 _READ_EXCERPT_MIN = 400
@@ -660,18 +1037,27 @@ def _digest_events_for_final(events: list) -> str:
                 if path in seen_reads:
                     continue
                 seen_reads.add(path)
-                if is_absent_read(content):
+                if is_absent_read(content) or is_sandbox_escape(content) or is_permission_denied(content):
                     skipped.append(path)
                 else:
                     excerpts.append((path, content))
             else:
+                if is_permission_denied(content):
+                    skipped.append(path)
+                    continue
                 snippet = content if len(content) <= 400 else content[:400] + "…"
                 lines.append(f"[{e.kind}] {tool} {path}: {snippet}")
             continue
         if e.kind == EXEC_STEP_FAILED:
             data = e.data or {}
             reason = str(data.get("reason") or "")
-            if data.get("action") == "READ" and is_absent_read(reason):
+            if (
+                is_permission_denied(reason)
+                or (
+                    data.get("action") == "READ"
+                    and (is_absent_read(reason) or is_sandbox_escape(reason))
+                )
+            ):
                 path = str(data.get("path") or "")
                 if path and path not in skipped:
                     skipped.append(path)
@@ -697,7 +1083,7 @@ def _digest_events_for_final(events: list) -> str:
     if skipped:
         listed = "\n".join(f"- {p}" for p in skipped)
         parts.append(
-            "## Skipped reads (guessed paths, not defects)\n" + listed
+            "## Skipped (guessed paths or not permitted, not defects)\n" + listed
         )
     if lines:
         parts.append("## Steps and errors\n" + "\n".join(lines))
@@ -734,8 +1120,7 @@ def _compress_events(
     # Truncate input so it fits the model's context window
     input_log = _truncate_log(events_log, _COMPRESS_MAX_INPUT_CHARS)
 
-    import dataclasses as _dc
-    compress_cfg = _dc.replace(cfg, max_tokens=_COMPRESS_MAX_TOKENS)
+    compress_cfg = dataclasses.replace(cfg, max_tokens=_COMPRESS_MAX_TOKENS)
     compressed = _llm_with_retry(compress_messages(input_log), compress_cfg, bus, "compress", cancel_event)
 
     if compressed:
@@ -766,8 +1151,7 @@ def _resolve_model(
 
     if mode == "auto":
         classifier = cfg.routing_classifier or cfg.routing_easy or cfg.model
-        import dataclasses as _dc
-        clf_cfg = _dc.replace(cfg, model=classifier, max_tokens=256)
+        clf_cfg = dataclasses.replace(cfg, model=classifier, max_tokens=256)
         raw = _llm_with_retry(classify_messages(task), clf_cfg, bus, "classify", cancel_event)
         if raw:
             level = raw.strip().lower().split()[0] if raw.strip() else ""

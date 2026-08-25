@@ -1,5 +1,6 @@
 from llm.prompts import (
-    PLAN_JSON_SCHEMA, final_repair_messages, plan_repair_messages, response_format_for,
+    PLAN_JSON_SCHEMA, error_recovery_messages, final_repair_messages, plan_repair_messages,
+    response_format_for,
 )
 
 
@@ -33,6 +34,30 @@ def test_final_repair_messages_includes_files_written_and_reason():
     user = msgs[1]["content"]
     assert '["a.py"]' in user
     assert "files_written does not reflect actual execution" in user
+
+
+def test_error_recovery_messages_includes_failure_and_written_files():
+    msgs = error_recovery_messages(
+        task="write a.py", project_root="/proj", context="## tree",
+        written_so_far=["a.py"], failed_action="WRITE", failed_path="b.py",
+        error_reason="disk full",
+    )
+    assert msgs[0]["role"] == "system"
+    user = msgs[1]["content"]
+    assert "write a.py" in user
+    assert '["a.py"]' in user
+    assert "action=WRITE path=b.py" in user
+    assert "disk full" in user
+    assert "empty steps list" in user
+
+
+def test_error_recovery_messages_applies_system_prefix():
+    msgs = error_recovery_messages(
+        task="t", project_root="/proj", context="", written_so_far=[],
+        failed_action="MCP", failed_path="tool", error_reason="timeout",
+        system_prefix="## Canon\nrules",
+    )
+    assert msgs[0]["content"].startswith("## Canon\nrules")
 
 
 def test_response_format_for_shape():

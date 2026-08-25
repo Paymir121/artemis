@@ -13,7 +13,7 @@ function setStatus(s) {
     badge.className = `status-badge ${s}`;
     const labels = {
         idle: "Ожидание", running: "Выполняется", succeeded: "Готово",
-        failed: "Ошибка", cancelled: "Отменено",
+        failed: "Ошибка", cancelled: "Отменено", rejected: "Отклонено",
     };
     badge.innerHTML = `<span class="status-dot"></span>${labels[s] || s}`;
 }
@@ -34,12 +34,125 @@ async function pollStatus() {
             if (cancelBtn) cancelBtn.style.display = "none";
             if (_pollTimer) { clearInterval(_pollTimer); _pollTimer = null; }
         }
+        renderApproval(d.awaiting_approval ? d.pending_approval : null);
+        renderPermission(d.awaiting_permission ? d.pending_permission : null);
         const selected = ($("sessionSelect")?.value || "").trim();
         if (selected) {
             const runningHere = d.status === "running" && selected === d.session_id;
             await loadThread(selected, runningHere);
         }
     } catch (_) {}
+}
+
+// ── Approval (execution_mode: "plan" / "manual") ────────────────────────────
+function _approvalText(pending) {
+    if (!pending) return "";
+    if (pending.kind === "plan") {
+        const steps = pending.steps || [];
+        const files = pending.affected_files || [];
+        const summary = (pending.summary || "").trim();
+        if (pending.raw) return "Не удалось разобрать план — проверьте вручную.";
+        const parts = [];
+        if (summary) parts.push(summary);
+        if (steps.length) {
+            const lines = steps.map(s => `${s.action} ${s.path || s.tool || s.command || ""}`.trim());
+            parts.push(`Шаги (${steps.length}):\n${lines.join("\n")}`);
+        }
+        if (files.length) parts.push("Затронутые файлы: " + files.join(", "));
+        if (!parts.length) return "План пуст — шагов нет.";
+        return parts.join("\n\n");
+    }
+    const preview = (pending.content || "").slice(0, 300);
+    const previewLine = preview ? `\n${preview}${(pending.content || "").length > 300 ? "…" : ""}` : "";
+    return `Шаг ${pending.action || ""} ${pending.path || ""}`.trim() + previewLine;
+}
+
+function renderApproval(pending) {
+    const card = $("approvalCard");
+    const text = $("approvalText");
+    if (!card) return;
+    if (!pending) {
+        card.style.display = "none";
+        return;
+    }
+    if (text) text.textContent = _approvalText(pending);
+    card.style.display = "";
+}
+
+async function _decideRun(endpoint, busyText) {
+    showMsg("runMsg", "", busyText);
+    try {
+        const r = await fetch(endpoint, { method: "POST" });
+        if (!r.ok) {
+            const d = await r.json().catch(() => ({}));
+            showMsg("runMsg", "danger", d.detail || `Ошибка ${r.status}`);
+            return;
+        }
+        showMsg("runMsg", "", "");
+    } catch (e) {
+        showMsg("runMsg", "danger", "Ошибка запроса: " + e.message);
+    } finally {
+        await pollStatus();
+    }
+}
+
+async function approveRun() {
+    await _decideRun("/run/approve", "Одобряю…");
+}
+
+async function rejectRun() {
+    await _decideRun("/run/reject", "Отклоняю…");
+}
+
+// ── Permission (MCP / RUN / sandbox escape) ────────────────────────────────
+let _pendingPermissionId = null;
+
+function _permissionText(pending) {
+    if (!pending) return "";
+    const action = pending.action || "";
+    const target = pending.target || "";
+    const reason = pending.reason || "";
+    const detail = pending.detail || "";
+    let text = `${action} ${target}`.trim();
+    if (reason) text += `\n${reason}`;
+    if (detail) text += `\n${detail}`;
+    return text;
+}
+
+function renderPermission(pending) {
+    const card = $("permissionCard");
+    const text = $("permissionText");
+    if (!card) return;
+    _pendingPermissionId = pending ? pending.request_id : null;
+    if (!pending) {
+        card.style.display = "none";
+        return;
+    }
+    if (text) text.textContent = _permissionText(pending);
+    card.style.display = "";
+}
+
+async function decidePermission(decision) {
+    const id = _pendingPermissionId;
+    if (!id) return;
+    showMsg("runMsg", "", "Отправляю решение…");
+    try {
+        const r = await fetch(`/permission/${id}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ decision }),
+        });
+        if (!r.ok) {
+            const d = await r.json().catch(() => ({}));
+            showMsg("runMsg", "danger", d.detail || `Ошибка ${r.status}`);
+            return;
+        }
+        showMsg("runMsg", "", "");
+    } catch (e) {
+        showMsg("runMsg", "danger", "Ошибка запроса: " + e.message);
+    } finally {
+        await pollStatus();
+    }
 }
 
 async function cancelAgent() {
@@ -177,8 +290,73 @@ function renderThread(messages, running) {
     list.scrollTop = list.scrollHeight;
 }
 
+const PROJECT_KEY = "artemis.project_root";
+
 function _sessionStorageKey() {
     return "artemis.session." + (($("rootInput")?.value || "").trim());
+}
+
+function _rootKey(p) {
+    return String(p || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+}
+
+function _projectName(root) {
+    const parts = String(root || "").replace(/[\\/]+$/, "").split(/[\\/]/).filter(Boolean);
+    return parts[parts.length - 1] || root || "";
+}
+
+function _rememberProject(root) {
+    root = (root || "").trim();
+    if (root) localStorage.setItem(PROJECT_KEY, root);
+    else localStorage.removeItem(PROJECT_KEY);
+}
+
+function _paintProjectSelect(projects) {
+    const sel = $("projectSelect");
+    if (!sel) return;
+    const current = ($("rootInput")?.value || "").trim();
+    const list = Array.isArray(projects) ? projects.slice() : [];
+    if (current && !list.some(p => _rootKey(p.project_root) === _rootKey(current))) {
+        list.unshift({ project_root: current, session_count: 0 });
+    }
+    const nameCount = {};
+    for (const p of list) {
+        const n = _projectName(p.project_root);
+        nameCount[n] = (nameCount[n] || 0) + 1;
+    }
+    if (!list.length) {
+        sel.innerHTML = '<option value="">Нет проектов</option>';
+        return;
+    }
+    sel.innerHTML = list.map(p => {
+        const name = _projectName(p.project_root);
+        const label = nameCount[name] > 1 ? `${name} — ${p.project_root}` : name;
+        const count = p.session_count ? ` (${p.session_count})` : "";
+        return `<option value="${escHtml(p.project_root)}">${escHtml(label + count)}</option>`;
+    }).join("");
+    const match = list.find(p => _rootKey(p.project_root) === _rootKey(current));
+    sel.value = match ? match.project_root : list[0].project_root;
+    sel.title = sel.value || "Переключение между репозиториями";
+}
+
+async function loadProjects() {
+    const sel = $("projectSelect");
+    if (!sel) return;
+    try {
+        const r = await fetch("/projects");
+        const d = await r.json();
+        _paintProjectSelect(d.projects || []);
+    } catch (_) {
+        _paintProjectSelect([]);
+    }
+}
+
+async function onProjectSelected() {
+    const root = ($("projectSelect")?.value || "").trim();
+    const rootInput = $("rootInput");
+    if (rootInput) rootInput.value = root;
+    _rememberProject(root);
+    await loadSessions();
 }
 
 let _sessionsCache = [];
@@ -260,11 +438,13 @@ async function loadSessions(selectId) {
     const list = $("sessionList");
     if (!sel && !list) return;
     const root = ($("rootInput")?.value || "").trim();
+    _rememberProject(root);
     if (!root) {
         if (sel) sel.value = "";
-        if (list) list.innerHTML = '<div class="sidebar-sessions-empty">Укажите корень проекта</div>';
+        if (list) list.innerHTML = '<div class="sidebar-sessions-empty">Выберите проект или укажите путь</div>';
         _setThreadTitle("Новый чат");
         renderThread([], false);
+        await loadProjects();
         return;
     }
     try {
@@ -293,6 +473,8 @@ async function loadSessions(selectId) {
         if (sel) sel.value = "";
         if (list) list.innerHTML = '<div class="sidebar-sessions-empty">Не удалось загрузить чаты</div>';
         renderThread([], false);
+    } finally {
+        await loadProjects();
     }
 }
 
@@ -355,25 +537,64 @@ function escHtml(t) {
 }
 
 // ── Directory picker ──────────────────────────────────────────────────────
-function browseDir() {
-    const picker = $("dirPicker");
-    if (picker) picker.click();
+function _looksAbsolute(p) {
+    return /^[a-zA-Z]:[\\/]/.test(p) || p.startsWith("\\\\") || p.startsWith("/");
 }
 
-function onDirPicked(input) {
-    if (!input.files || !input.files.length) return;
-    // Extract directory path from the first file's path
-    const firstFile = input.files[0];
-    // webkitRelativePath gives "dirname/file.txt" — extract root folder name
-    const rel = firstFile.webkitRelativePath || "";
-    const topDir = rel.split("/")[0];
-    // Try to reconstruct absolute path: browsers don't expose it, but name gives the folder name
-    // Best we can do is fill with the folder name and let user correct if needed
+async function _applyProjectRoot(path) {
     const rootInput = $("rootInput");
-    if (rootInput && topDir) {
-        // Use the folder name as a hint (user may need to type full path manually on Windows)
-        rootInput.value = topDir;
-        loadSessions();
+    if (rootInput) rootInput.value = path;
+    _rememberProject(path);
+    await loadSessions();
+}
+
+async function _resolveRootHint(hint) {
+    const r = await fetch("/resolve-dir", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hint }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.path) return d.path;
+    return "";
+}
+
+async function onRootChanged() {
+    const raw = ($("rootInput")?.value || "").trim();
+    if (raw && !_looksAbsolute(raw)) {
+        try {
+            const resolved = await _resolveRootHint(raw);
+            if (resolved && $("rootInput")) $("rootInput").value = resolved;
+        } catch (_) {}
+    }
+    await loadSessions();
+}
+
+async function browseDir() {
+    const btn = $("browseDirBtn");
+    if (btn) btn.disabled = true;
+    const initial = ($("rootInput")?.value || "").trim();
+    try {
+        const r = await fetch("/browse-dir", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ initial }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.status === 501) {
+            showMsg("runMsg", "danger", "Системный выбор папки недоступен — укажите полный путь вручную, например C:\\dev\\dsinvent");
+            return;
+        }
+        if (!r.ok) {
+            showMsg("runMsg", "danger", d.detail || "Не удалось открыть выбор папки");
+            return;
+        }
+        if (d.cancelled || !d.path) return;
+        await _applyProjectRoot(d.path);
+    } catch (e) {
+        showMsg("runMsg", "danger", "Ошибка выбора папки: " + e.message);
+    } finally {
+        if (btn) btn.disabled = false;
     }
 }
 
@@ -387,6 +608,8 @@ async function runAgent(taskOverride) {
     if (root) body.project_root = root;
     const routing = ($("routingMode")?.value || "").trim();
     if (routing) body.routing_mode = routing;
+    const executionMode = ($("executionMode")?.value || "").trim();
+    if (executionMode) body.execution_mode = executionMode;
     const sessionId = ($("sessionSelect")?.value || "").trim();
     if (sessionId) body.session_id = sessionId;
 
@@ -432,18 +655,17 @@ async function _waitUntilIdle(timeoutMs) {
 }
 
 function _rulesRefreshSummary(detected) {
-    const canon  = detected.canon_files  || [];
-    const skills = detected.skills_dirs || [];
-    if (!canon.length && !skills.length) {
-        return "Другие агенты не найдены — импорт слоёв пуст, остаётся профиль Artemis.";
+    const copied = detected.copied || [];
+    if (!copied.length) {
+        return "Профиль ~/.artemis уже на месте — ничего не перезаписано.";
     }
-    return `Правила обновлены: канон ${canon.length}, skills ${skills.length}.`;
+    return `Добавлено в ~/.artemis: ${copied.length} файл(ов).`;
 }
 
 async function refreshAgentRules() {
     const btn = $("refreshRulesBtn");
     if (btn) btn.disabled = true;
-    showMsg("runMsg", "", "Ищу правила других агентов…");
+    showMsg("runMsg", "", "Проверяю шаблоны ~/.artemis…");
     try {
         const r = await fetch("/context_layers/rescan", { method: "POST" });
         const d = await r.json();
@@ -472,7 +694,7 @@ async function runBattleTest() {
             showMsg("runMsg", "danger", prep.detail || `Ошибка ${prepRes.status}`);
             return;
         }
-        const apiUrl = location.origin + "/battle/api";
+        const apiUrl = prep.api_url || "https://api.thecatapi.com/v1/images/search";
         const prompts = (prep.prompts || []).map(p => p.replaceAll("{api_url}", apiUrl));
         if (prep.project_root && $("rootInput")) {
             $("rootInput").value = prep.project_root;
@@ -506,6 +728,10 @@ async function loadConfig() {
         if (routingMode && d.routing?.mode) {
             routingMode.value = d.routing.mode;
         }
+        const executionMode = $("executionMode");
+        if (executionMode && d.agent?.execution_mode) {
+            executionMode.value = d.agent.execution_mode;
+        }
     } catch (_) {}
 }
 
@@ -520,6 +746,15 @@ function showMsg(elId, type, text) {
 // ── Init ──────────────────────────────────────────────────────────────────
 (async () => {
     await loadConfig();
+    const saved = localStorage.getItem(PROJECT_KEY);
+    if (saved && $("rootInput")) $("rootInput").value = saved;
+    const raw = ($("rootInput")?.value || "").trim();
+    if (raw && !_looksAbsolute(raw)) {
+        try {
+            const resolved = await _resolveRootHint(raw);
+            if (resolved && $("rootInput")) $("rootInput").value = resolved;
+        } catch (_) {}
+    }
     const params = new URLSearchParams(location.search);
     if (params.get("new")) {
         history.replaceState({}, "", "/");

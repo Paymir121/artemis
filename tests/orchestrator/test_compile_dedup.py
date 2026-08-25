@@ -4,8 +4,8 @@ import pytest
 
 from core.context_budget import ContextBudget
 from core.dispatch_result import DispatchResult
-from memory.manager import MemoryManager
 from orchestrator.orchestrator import Orchestrator
+from tests.conftest import make_session_memory
 
 
 class FakeRegistry:
@@ -28,9 +28,8 @@ def _plan_raw(steps, affected_files):
 @pytest.fixture
 def orch_factory(tmp_root, sandbox, recording_bus):
     def _make(registry) -> Orchestrator:
-        memory = MemoryManager(memory_dir=tmp_root / ".artemis_memory", writable_files=["session.md"])
         return Orchestrator(
-            registry=registry, memory=memory, bus=recording_bus, sandbox=sandbox,
+            registry=registry, memory=make_session_memory(tmp_root), bus=recording_bus, sandbox=sandbox,
             budget=ContextBudget(131072), project_root=tmp_root,
         )
     return _make

@@ -4,15 +4,15 @@
 
 ```
 agent/         — run_agent() + helpers (_collect_files, _llm_with_retry, ...)
-api/           — FastAPI: /config /run /status /ws/logs /clear_logs
+api/           — FastAPI routes + run_service / battle / CurrentRun
 config/        — ConfigManager + ConfigSnapshot (frozen dataclass)
 core/          — PathSandbox, ContextBudget, DispatchResult
 events/        — EventBus(on_post=callback)
 llm/           — chat(), list_models(), prompt builders
 logger/        — py_logger, push_log, WS_CLIENTS, LOG_BUFFER
-memory/        — MemoryManager
 orchestrator/  — machine state: EXECUTING → COMPLETED / FAILED
 schema/        — parse_response → validate_response → enforce_final
+sessions/      — SessionStore + SessionMemoryStore (MemoryStore protocol)
 static/        — SPA: index.html, css/style.css, scripts/{log,app}.js
 tools/         — ToolRegistry + read_file + write_file + compile_check
 main.py        — uvicorn.run("api.server:app", ...)
@@ -27,11 +27,12 @@ config.json    — all settings on disk
 2. **Все файловые операции через `PathSandbox`.** `validate(path)` вызывается в `read_file.py` и `write_file.py`.
 3. **`write_file` атомарен** — tmp-файл + `os.replace`. Прямой `open(..., 'w')` запрещён.
 4. **LLM-ответ через pipeline**: `parse_response` → `validate_response` → (по завершении) `enforce_final`. Не скипать этапы.
-5. **`EventBus.on_post` не бросает исключений** — обёрнут в `try/except` внутри `post()`.
+5. **`EventBus.on_post` не бросает исключений** — обёрнут в `try/except` внутри `post()`; ошибка колбэка пишется в лог.
 6. **`run_agent` запускается через `loop.run_in_executor`** — не блокирует asyncio event loop.
 7. **Один concurrent run** — `asyncio.Lock` в `api/server.py`; PUT /config возвращает 409 если run активен.
 8. **`/nothink` в промптах только при `enable_thinking=False`** — убирается через `_apply_thinking()` в `llm/prompts.py`.
 9. **Все события агента идут через `py_logger`** — не через прямой `print`.
+10. **Artemis не импортирует Cursor/Claude.** Канон и skills — `{repo}/.artemis` (шаблоны) и `~/.artemis` (живой профиль). `context_layers.import` по умолчанию пустой. Не читать `toolkit.json`, `~/.claude`, `~/.cursor`.
 
 ---
 
@@ -45,8 +46,8 @@ config.json    — all settings on disk
 | 1 (plan) | `plan` | `data.steps[]`, `data.affected_files[]` |
 | 3 (final) | `final` | `data.summary`, `data.files_written[]` |
 
-Шаги плана: `{action: "READ"|"WRITE"|"VALIDATE", path: str, content?: str}`.
-WRITE шаги **обязаны** содержать `content`. READ и VALIDATE — нет.
+Шаги плана: `{action: "READ"|"WRITE"|"DELETE"|"VALIDATE"|"MCP"|"RUN", path?: str, content?: str, server?: str, tool?: str, args?: object, command?: str}`.
+WRITE шаги **обязаны** содержать `content`. MCP шаги **обязаны** содержать `server` и `tool` из списка `Available MCP tools` — `path` для MCP не требуется, валидатор вход не мутирует. READ, DELETE, VALIDATE, MCP, RUN — без `content`.
 
 ---
 
@@ -106,6 +107,10 @@ py_logger.complete("...")  # уровень 11
 | GET | `/config` | Read config.json (merged with defaults) |
 | PUT | `/config` | Write config.json; 409 if run active |
 | POST | `/run` | Start agent; 409 if busy; 202 on accept |
+| POST | `/browse-dir` | PySide6 `QFileDialog` (same Qt window on Windows/Linux/macOS; tkinter fallback) → `{path, cancelled}` |
+| POST | `/resolve-dir` | `{hint, files?}` → absolute `project_root` for a bare folder name |
+| GET | `/projects` | Известные корни проектов (из сессий + `work_dir`) |
+| GET | `/sessions` | Чаты выбранного `project_root` |
 | GET | `/status` | `{status, task, project_root, started_at, finished_at}` |
 | POST | `/clear_logs` | Clear LOG_BUFFER |
 | WS | `/ws/logs` | Stream log lines; replay buffer on connect |

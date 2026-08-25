@@ -35,3 +35,12 @@ logs/
 # Agent-generated / auxiliary data
 .artemis_memory/
 output/
+
+# Artemis knowledge vault (live notes stay local; keep only templates + .gitkeep)
+# User profile ~/.artemis/ is outside the repo and never tracked.
+.artemis/vault/sessions/*
+!.artemis/vault/sessions/.gitkeep
+.artemis/vault/notes/*
+!.artemis/vault/notes/.gitkeep
+.artemis/mcp.json
+!.artemis/mcp.json.example

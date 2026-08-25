@@ -25,6 +25,14 @@
         <span class="service-title">Artemis</span>
     </div>
 
+    <div class="sidebar-sessions-label">Проект</div>
+    <div class="sidebar-project">
+        <select id="projectSelect" class="form-select form-select-sm" onchange="onProjectSelected()"
+                title="Переключение между репозиториями">
+            <option value="">Нет проектов</option>
+        </select>
+    </div>
+
     <button type="button" class="sidebar-new-chat" onclick="newChat()">
         <i class="fas fa-plus"></i>
         Новый чат
@@ -64,19 +72,49 @@
         </div>
     </div>
 
+    <div id="approvalCard" class="approval-card" style="display:none">
+        <div class="approval-card-text" id="approvalText"></div>
+        <div class="approval-card-actions">
+            <button type="button" class="btn-blue" onclick="approveRun()">
+                <i class="fas fa-check"></i> Одобрить
+            </button>
+            <button type="button" class="btn-danger" onclick="rejectRun()">
+                <i class="fas fa-xmark"></i> Отклонить
+            </button>
+        </div>
+    </div>
+
+    <div id="permissionCard" class="approval-card permission-card" style="display:none">
+        <div class="approval-card-text" id="permissionText"></div>
+        <div class="approval-card-actions">
+            <button type="button" class="btn-blue" onclick="decidePermission('allow_session')">
+                Разрешить до конца чата
+            </button>
+            <button type="button" class="btn-secondary" onclick="decidePermission('allow_once')">
+                Один раз
+            </button>
+            <button type="button" class="btn-danger" onclick="decidePermission('deny')">
+                Отклонить
+            </button>
+        </div>
+    </div>
+
     <form class="chat-composer" onsubmit="runAgent(); return false;">
         <input type="hidden" id="sessionSelect" value="">
-        <input type="file" id="dirPicker" webkitdirectory style="display:none" onchange="onDirPicked(this)">
-
         <div class="chat-composer-meta">
             <div class="chat-root">
                 <input type="text" id="rootInput" class="form-control form-control-sm"
-                       placeholder="Корень проекта" onchange="loadSessions()" onblur="loadSessions()">
-                <button type="button" class="btn-secondary px-2" onclick="browseDir()" title="Выбрать папку">
+                       placeholder="Корень проекта" onblur="onRootChanged()">
+                <button type="button" id="browseDirBtn" class="btn-secondary px-2" onclick="browseDir()" title="Выбрать папку">
                     <i class="fas fa-folder-open"></i>
                 </button>
             </div>
-            <select id="routingMode" class="form-select form-select-sm chat-routing">
+            <select id="executionMode" class="form-select form-select-sm chat-routing" title="Режим выполнения">
+                <option value="auto">Авто</option>
+                <option value="plan">План</option>
+                <option value="manual">Вручную</option>
+            </select>
+            <select id="routingMode" class="form-select form-select-sm chat-routing" title="Режим подбора модели">
                 <option value="manual">Manual</option>
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
@@ -111,8 +149,8 @@
                 <i class="fas fa-copy"></i> Копировать чат
             </button>
             <button type="button" id="refreshRulesBtn" class="btn-rules" onclick="refreshAgentRules()"
-                    title="Подтянуть канон и skills Claude / Cursor / Goose в слои контекста">
-                <i class="fas fa-book-open"></i> Обновить правила
+                    title="Создать недостающие файлы ~/.artemis из шаблонов Artemis">
+                <i class="fas fa-book-open"></i> Дописать профиль
             </button>
             <button type="button" id="battleBtn" class="btn-battle" onclick="runBattleTest()"
                     title="Временно: 4 промпта в новой сессии">

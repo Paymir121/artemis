@@ -51,7 +51,7 @@ def test_digest_keeps_skipped_read_out_of_files_and_errors():
     ]
     digest = _digest_events_for_final(events)
     files_at = digest.index("## Files read")
-    skipped_at = digest.index("## Skipped reads (guessed paths, not defects)")
+    skipped_at = digest.index("## Skipped (guessed paths or not permitted, not defects)")
     assert files_at < skipped_at
     assert "class PathSandbox" in digest
     files_section = digest[files_at:skipped_at]

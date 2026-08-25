@@ -4,7 +4,7 @@ import json
 import agent.runner as runner
 from config.manager import ConfigManager
 from events.bus import EventBus
-from events.event_types import REPAIR_ATTEMPT, SESSION_END
+from events.event_types import ERROR_RECOVERY_ATTEMPT, REPAIR_ATTEMPT, SESSION_END
 
 
 def _cfg(tmp_path, **overrides):
@@ -23,7 +23,7 @@ def _final(files_written):
     return json.dumps({
         "type": "final",
         "data": {
-            "summary": "done", "tests_ran": False, "tests_passed": None,
+            "summary": "done",
             "files_written": files_written, "memory_updates": {},
         },
     })
@@ -98,3 +98,69 @@ def test_plan_repair_is_bounded_not_a_retry_storm(tmp_path, monkeypatch):
     assert result is False
     assert calls["n"] == 2  # 1 initial + exactly 1 repair attempt — bounded
     assert len([e for e in events if e.kind == REPAIR_ATTEMPT]) == 1
+
+
+def test_error_recovery_retries_after_execution_failure(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    monkeypatch.setattr(runner, "get_model_info", lambda *a, **kw: None)
+
+    # Real WRITE failure (not a sandbox escape — those only skip now).
+    from core.dispatch_result import DispatchResult
+    monkeypatch.setattr(
+        "tools.registry.write_file",
+        lambda *a, **k: DispatchResult(content="disk full", was_truncated=False, ok=False),
+    )
+
+    bad_write = _plan(
+        steps=[{"action": "WRITE", "path": "a.py", "content": "x"}],
+        affected_files=["a.py"],
+    )
+    give_up = _plan(steps=[])  # recovery response: nothing more to try
+    responses = iter([bad_write, give_up, _final([])])
+    monkeypatch.setattr(runner, "chat", lambda *a, **kw: next(responses))
+
+    events = []
+    bus = EventBus(on_post=events.append)
+
+    assert runner.run_agent("write file", root, _cfg(tmp_path), bus) is True
+
+    recoveries = [e for e in events if e.kind == ERROR_RECOVERY_ATTEMPT]
+    assert len(recoveries) == 1
+    assert recoveries[0].data["action"] == "WRITE"
+    assert recoveries[0].data["attempt"] == 1
+    assert recoveries[0].data["reason"]
+    assert any(e.kind == SESSION_END for e in events)
+
+
+def test_error_recovery_is_bounded_not_a_retry_storm(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    monkeypatch.setattr(runner, "get_model_info", lambda *a, **kw: None)
+
+    from core.dispatch_result import DispatchResult
+    monkeypatch.setattr(
+        "tools.registry.write_file",
+        lambda *a, **k: DispatchResult(content="disk full", was_truncated=False, ok=False),
+    )
+
+    bad_write = _plan(
+        steps=[{"action": "WRITE", "path": "a.py", "content": "x"}],
+        affected_files=["a.py"],
+    )
+    calls = {"n": 0}
+
+    def _always_bad(*a, **kw):
+        calls["n"] += 1
+        return bad_write
+
+    monkeypatch.setattr(runner, "chat", _always_bad)
+
+    events = []
+    bus = EventBus(on_post=events.append)
+
+    result = runner.run_agent(
+        "write file", root, _cfg(tmp_path, error_recovery_retries=1), bus,
+    )
+
+    assert result is False
+    assert calls["n"] == 2  # 1 initial plan + exactly 1 recovery attempt — bounded
+    assert len([e for e in events if e.kind == ERROR_RECOVERY_ATTEMPT]) == 1

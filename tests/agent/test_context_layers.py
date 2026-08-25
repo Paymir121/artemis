@@ -43,6 +43,14 @@ class TestLoadCanon:
         assert "Always use type hints." in text
         assert "Глобальный канон" in text
 
+    def test_prefers_dot_artemis_over_root_artemis_md(self, tmp_path, home, project):
+        (project / ".artemis").mkdir()
+        (project / ".artemis" / "ARTEMIS.md").write_text("nested-artemis", encoding="utf-8")
+        (project / "ARTEMIS.md").write_text("root-artemis", encoding="utf-8")
+        text = cl.load_canon(project, _cfg(tmp_path))
+        assert "nested-artemis" in text
+        assert "root-artemis" not in text
+
     def test_prefers_artemis_md_over_agents_and_claude(self, tmp_path, home, project):
         (project / "ARTEMIS.md").write_text("artemis-specific", encoding="utf-8")
         (project / "AGENTS.md").write_text("agents-generic", encoding="utf-8")
@@ -142,6 +150,37 @@ class TestSelectSkills:
         assert any(s.name == "ext-skill" for s in skills)
 
 
+    def test_project_claude_skills_are_not_discovered(self, tmp_path, home, project):
+        _write_skill(
+            project / ".claude" / "skills" / "cursor-only" / "SKILL.md",
+            description="testing helper from claude dir",
+        )
+        skills = cl.select_skills("testing helper", project, _cfg(tmp_path))
+        assert skills == []
+
+    def test_project_ai_skills_are_not_discovered(self, tmp_path, home, project):
+        _write_skill(
+            project / ".ai" / "skills" / "legacy" / "SKILL.md",
+            description="testing helper from ai dir",
+        )
+        assert cl.select_skills("testing helper", project, _cfg(tmp_path)) == []
+
+    def test_project_skill_name_wins_over_user(self, tmp_path, home, project):
+        _write_skill(
+            home / ".artemis" / "skills" / "kb-index" / "SKILL.md",
+            description="user testing helper",
+            body="user-body",
+        )
+        _write_skill(
+            project / ".artemis" / "skills" / "kb-index" / "SKILL.md",
+            description="project testing helper",
+            body="project-body",
+        )
+        skills = cl.select_skills("testing helper", project, _cfg(tmp_path))
+        assert len(skills) == 1
+        assert skills[0].body == "project-body"
+
+
 class TestSkillsContext:
     def test_truncates_body(self, tmp_path, home, project):
         _write_skill(
@@ -155,6 +194,28 @@ class TestSkillsContext:
 
     def test_empty_list_gives_empty_string(self, tmp_path):
         assert cl.skills_context([], _cfg(tmp_path)) == ""
+
+
+class TestVaultIndex:
+    def test_index_injected_and_capped(self, tmp_path, home, project):
+        vault = home / ".artemis" / "vault"
+        vault.mkdir(parents=True)
+        (vault / "INDEX.md").write_text("HEAD-ENTRY\n" + ("x" * 5000), encoding="utf-8")
+        cfg = _cfg(tmp_path, context_layers_max_index_bytes=80)
+        text = cl.load_vault_index(cfg)
+        assert "HEAD-ENTRY" in text
+        assert "Индекс базы знаний" in text
+        assert "...(truncated)" in text
+
+    def test_missing_index_is_empty(self, tmp_path, home, project):
+        assert cl.load_vault_index(_cfg(tmp_path)) == ""
+
+    def test_disabled_skips_index(self, tmp_path, home, project):
+        vault = home / ".artemis" / "vault"
+        vault.mkdir(parents=True)
+        (vault / "INDEX.md").write_text("secret", encoding="utf-8")
+        cfg = _cfg(tmp_path, context_layers_enabled=False)
+        assert cl.load_vault_index(cfg) == ""
 
 
 class TestDiscoverSkills:

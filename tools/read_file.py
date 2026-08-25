@@ -1,6 +1,7 @@
 from core.dispatch_result import DispatchResult
 from core.context_budget import ContextBudget
 from core.path_sandbox import PathSandbox, PathSandboxError
+from core.permissions import is_sandbox_escape  # re-export for callers/tests
 
 
 def is_absent_read(reason: str) -> bool:
@@ -18,7 +19,9 @@ def read_file(path: str, sandbox: PathSandbox, budget: ContextBudget) -> Dispatc
     try:
         resolved = sandbox.validate(path)
     except PathSandboxError as e:
-        return DispatchResult(content=str(e), was_truncated=False, ok=False)
+        resolved = sandbox.permitted_read(path)
+        if resolved is None:
+            return DispatchResult(content=str(e), was_truncated=False, ok=False)
 
     if not resolved.exists():
         return DispatchResult(content=f"file not found: {path}", was_truncated=False, ok=False)

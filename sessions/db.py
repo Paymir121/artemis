@@ -18,19 +18,16 @@ def make_engine(db_path: str | Path = ":memory:"):
     # :memory: database shared across those connections (SQLAlchemy's default
     # for sqlite:///:memory: — made explicit so a future pool change can't
     # silently give each connection an empty database).
+    kwargs: dict = {
+        "future": True,
+        "connect_args": {"check_same_thread": False},
+    }
     if str(db_path) == ":memory:":
-        engine = create_engine(
-            "sqlite:///:memory:",
-            future=True,
-            connect_args={"check_same_thread": False},
-            poolclass=StaticPool,
-        )
+        url = "sqlite:///:memory:"
+        kwargs["poolclass"] = StaticPool
     else:
-        engine = create_engine(
-            "sqlite:///" + Path(db_path).resolve().as_posix(),
-            future=True,
-            connect_args={"check_same_thread": False},
-        )
+        url = "sqlite:///" + Path(db_path).resolve().as_posix()
+    engine = create_engine(url, **kwargs)
 
     @event.listens_for(engine, "connect")
     def _set_sqlite_pragma(dbapi_connection, connection_record) -> None:

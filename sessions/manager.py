@@ -1,31 +1,34 @@
 """
 SessionStore — all session/step bookkeeping (SQLite via SQLAlchemy), plus
-SessionMemoryStore, a drop-in replacement for memory.manager.MemoryManager's
-read_file/write_file interface backed by a session's memory_md column
-instead of a file.
-
-Bookkeeping lives here, not in agent/runner.py — mirrors how
-ConfigManager.ensure_context_layers_seeded() lives in config/manager.py, not
-in the agent: the agent is a consumer of a memory object, not the owner of
-session storage.
+SessionMemoryStore, the persistence adapter Orchestrator and context_layers
+use via the MemoryStore protocol (read_file/write_file) backed by a
+session's memory_md column.
 """
 
+import os
 import re
 import secrets
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Protocol
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from memory.manager import MemoryWriteDenied
 from sessions.db import make_engine, make_session_factory
+from sessions.exceptions import MemoryWriteDenied
 from sessions.models import AgentSession, SessionMessage, Step
 
 _ID_RE = re.compile(r"^[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$")
 
+
+def normalize_project_root(path: str) -> str:
+    """Slash/case-insensitive key so C:/proj and C:\\proj are the same project."""
+    return os.path.normcase(os.path.normpath((path or "").strip()))
+
 __all__ = [
-    "SessionStore", "SessionMemoryStore", "SessionNotFound", "InvalidSessionId",
-    "format_conversation",
+    "SessionStore", "SessionMemoryStore", "MemoryStore", "MemoryWriteDenied",
+    "SessionNotFound", "InvalidSessionId", "format_conversation",
+    "normalize_project_root",
 ]
 
 
@@ -148,6 +151,8 @@ class SessionStore:
         files = list(files_written or [])
         if status == "cancelled":
             reply = (summary or "").strip() or "Отменено."
+        elif status == "rejected":
+            reply = (summary or "").strip() or "Отклонено пользователем."
         elif status == "failed":
             reply = (summary or "").strip() or "Не удалось выполнить задачу."
         else:
@@ -179,15 +184,53 @@ class SessionStore:
             )
 
     def list_sessions(self, project_root: str, limit: int = 50) -> list[dict]:
+        key = normalize_project_root(project_root)
         with self._Session() as db:
+            distinct = db.execute(select(AgentSession.project_root).distinct()).scalars().all()
+            aliases = [p for p in distinct if normalize_project_root(p) == key]
+            if not aliases:
+                aliases = [str(project_root)]
             stmt = (
                 select(AgentSession)
-                .where(AgentSession.project_root == str(project_root))
+                .where(AgentSession.project_root.in_(aliases))
                 .order_by(AgentSession.created_at.desc())
                 .limit(limit)
             )
             rows = db.execute(stmt).scalars().all()
             return [_session_to_dict(r) for r in rows]
+
+    def list_projects(self) -> list[dict]:
+        """Distinct project roots that already have chats, newest activity first."""
+        with self._Session() as db:
+            stmt = (
+                select(
+                    AgentSession.project_root,
+                    func.count().label("session_count"),
+                    func.max(AgentSession.created_at).label("last_used"),
+                )
+                .group_by(AgentSession.project_root)
+            )
+            rows = db.execute(stmt).all()
+        grouped: dict[str, dict] = {}
+        for row in rows:
+            key = normalize_project_root(row.project_root)
+            existing = grouped.get(key)
+            if existing is None:
+                grouped[key] = {
+                    "project_root": row.project_root,
+                    "session_count": int(row.session_count),
+                    "last_used": row.last_used,
+                }
+                continue
+            existing["session_count"] += int(row.session_count)
+            if (row.last_used or "") > (existing["last_used"] or ""):
+                existing["project_root"] = row.project_root
+                existing["last_used"] = row.last_used
+        return sorted(
+            grouped.values(),
+            key=lambda p: p["last_used"] or "",
+            reverse=True,
+        )
 
     def rename_session(self, session_id: str, title: str) -> None:
         _validate_id(session_id)
@@ -322,11 +365,15 @@ class SessionStore:
             db.commit()
 
 
+class MemoryStore(Protocol):
+    def read_file(self, filename: str) -> str: ...
+    def write_file(self, filename: str, content: str) -> None: ...
+
+
 class SessionMemoryStore:
-    """Drop-in replacement for MemoryManager's public interface
-    (read_file/write_file), backed by a session's memory_md column instead
-    of a file — Orchestrator._write_memory and context_layers.load_canon()
-    call it exactly the same way, unmodified."""
+    """Session-scoped memory (agent_sessions.memory_md) with the MemoryStore
+    interface used by Orchestrator._write_memory and context_layers.load_canon.
+    """
 
     def __init__(self, store: SessionStore, session_id: str):
         self._store = store

@@ -1,5 +1,9 @@
+import logging
 from collections.abc import Callable
+
 from events.event_types import Event
+
+_log = logging.getLogger("artemis.events")
 
 
 class EventBus:
@@ -13,7 +17,7 @@ class EventBus:
             try:
                 self._on_post(event)
             except Exception:
-                pass
+                _log.exception("EventBus.on_post callback failed")
 
     def all(self) -> list[Event]:
         return list(self._events)

@@ -1,17 +1,24 @@
 from core.dispatch_result import DispatchResult
 from core.context_budget import ContextBudget
 from core.path_sandbox import PathSandbox, PathSandboxError
+from logger.logger import py_logger
 
 from tools.mcp_pool import McpConnectionPool
 from tools.read_file import read_file
 from tools.write_file import write_file
 from tools.delete_file import delete_file
 from tools.compile_check import compile_check
+from tools.run_command import run_command
 
 STAGE_PERMISSIONS: dict[str, set[str]] = {
-    "EXECUTION": {"read_file", "write_file", "delete_file", "compile_check", "use_mcp_tool"},
+    "EXECUTION": {"read_file", "write_file", "delete_file", "compile_check", "use_mcp_tool", "run_command"},
     "VALIDATION": {"compile_check"},
 }
+
+
+def _stale_mcp_connection(err: BaseException) -> bool:
+    msg = str(err).lower()
+    return "closed connection" in msg or "i/o error" in msg
 
 
 class ToolRegistry:
@@ -31,10 +38,44 @@ class ToolRegistry:
         # step for the same path is served from here instead of hitting disk
         # again. Keyed by resolved absolute path (str).
         self._read_cache = read_cache if read_cache is not None else {}
+        # Populated lazily by discover_mcp_tools(); None until first called,
+        # so a zero-server run never even builds an empty dict eagerly.
+        self._discovered_mcp_tools: dict[str, list[dict]] | None = None
 
     def close(self) -> None:
         """Stop any MCP subprocess opened during this run's lifetime."""
         self._mcp_pool.close()
+
+    def discover_mcp_tools(self) -> dict[str, list[dict]]:
+        """List every tool each configured+enabled MCP server exposes, for
+        the Phase-1 plan prompt (agent/runner.py's _describe_mcp_tools).
+
+        Reuses this run's _mcp_pool — a server discovered here and later
+        actually called during execution starts its subprocess only once.
+        Cached after the first call (idempotent within a run). Empty dict,
+        zero I/O, when no MCP servers are configured (the common case).
+
+        A server that fails to start or answer tools/list is skipped, not
+        raised — same soft-failure contract as _dispatch_mcp's McpError
+        handling below, widened to OSError so a bad `command` (e.g. npx not
+        on PATH) can't crash Phase 1 either.
+        """
+        if self._discovered_mcp_tools is not None:
+            return self._discovered_mcp_tools
+        if not self._mcp_servers:
+            self._discovered_mcp_tools = {}
+            return self._discovered_mcp_tools
+
+        from tools.mcp_client import McpError
+        discovered: dict[str, list[dict]] = {}
+        for name in self._mcp_servers:
+            try:
+                client = self._mcp_pool.get(name)
+                discovered[name] = client.list_tools()
+            except (McpError, OSError) as e:
+                py_logger.warning(f"MCP discovery skipped for server '{name}': {e}")
+        self._discovered_mcp_tools = discovered
+        return discovered
 
     def dispatch(
         self,
@@ -66,6 +107,14 @@ class ToolRegistry:
             return compile_check(paths=args["paths"], sandbox=sandbox)
         if name == "use_mcp_tool":
             return self._dispatch_mcp(args)
+        if name == "run_command":
+            return run_command(
+                command=args["command"],
+                sandbox=sandbox,
+                budget=budget,
+                cwd=args.get("cwd"),
+                timeout=float(args.get("timeout", 60)),
+            )
 
         return DispatchResult(
             content=f"unknown tool '{name}'",
@@ -79,7 +128,9 @@ class ToolRegistry:
         try:
             resolved = sandbox.validate(path)
         except PathSandboxError:
-            return None
+            resolved = sandbox.permitted_read(path)
+            if resolved is None:
+                return None
         return self._read_cache.get(str(resolved))
 
     def _dispatch_mcp(self, args: dict) -> DispatchResult:
@@ -100,4 +151,11 @@ class ToolRegistry:
             result = client.call_tool(tool_name, tool_args)
             return DispatchResult(content=result, was_truncated=False, ok=True)
         except McpError as e:
+            if _stale_mcp_connection(e):
+                try:
+                    client = self._mcp_pool.get(server_name, restart=True)
+                    result = client.call_tool(tool_name, tool_args)
+                    return DispatchResult(content=result, was_truncated=False, ok=True)
+                except McpError as retry_err:
+                    e = retry_err
             return DispatchResult(content=str(e), was_truncated=False, ok=False)

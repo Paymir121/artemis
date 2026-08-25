@@ -85,3 +85,22 @@ def test_no_command_configured_raises_immediately():
     client = McpClient({"name": "empty"}, init_timeout=5, call_timeout=5)
     with pytest.raises(McpError, match="no command configured"):
         client.start()
+
+
+def test_resolve_stdio_command_uses_which(monkeypatch):
+    from tools.mcp_client import resolve_stdio_command
+
+    monkeypatch.setattr(
+        "tools.mcp_client.shutil.which",
+        lambda exe: r"C:\nodejs\npx.cmd" if exe == "npx" else None,
+    )
+    assert resolve_stdio_command(["npx", "-y", "pkg"]) == [
+        r"C:\nodejs\npx.cmd", "-y", "pkg",
+    ]
+
+
+def test_resolve_stdio_command_keeps_original_when_missing(monkeypatch):
+    from tools.mcp_client import resolve_stdio_command
+
+    monkeypatch.setattr("tools.mcp_client.shutil.which", lambda exe: None)
+    assert resolve_stdio_command(["npx", "-y"]) == ["npx", "-y"]

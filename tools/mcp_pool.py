@@ -19,8 +19,10 @@ class McpConnectionPool:
         self._call_timeout = call_timeout
         self._clients: dict[str, McpClient] = {}
 
-    def get(self, server_name: str) -> McpClient:
+    def get(self, server_name: str, *, restart: bool = False) -> McpClient:
         """Return the pooled client for server_name, starting it on first use."""
+        if restart:
+            self.drop(server_name)
         client = self._clients.get(server_name)
         if client is not None:
             return client
@@ -33,6 +35,16 @@ class McpConnectionPool:
         client.start()
         self._clients[server_name] = client
         return client
+
+    def drop(self, server_name: str) -> None:
+        """Forget a dead subprocess so the next get() starts a new one."""
+        client = self._clients.pop(server_name, None)
+        if client is None:
+            return
+        try:
+            client.stop()
+        except Exception:
+            pass
 
     def close(self) -> None:
         """Stop every subprocess opened during this run. Safe to call more than once."""

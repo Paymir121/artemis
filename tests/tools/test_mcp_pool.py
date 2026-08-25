@@ -51,3 +51,14 @@ def test_close_stops_all_clients_and_clears_cache():
 def test_close_is_safe_to_call_when_nothing_was_started():
     pool = McpConnectionPool(_servers(), init_timeout=5, call_timeout=5)
     pool.close()  # must not raise
+
+
+def test_drop_then_get_starts_a_new_client():
+    pool = McpConnectionPool(_servers(), init_timeout=5, call_timeout=5)
+    try:
+        first = pool.get("fake")
+        pool.drop("fake")
+        second = pool.get("fake")
+        assert first is not second
+    finally:
+        pool.close()

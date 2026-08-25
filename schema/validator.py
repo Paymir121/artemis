@@ -1,6 +1,4 @@
-from schema.parser import ParseError
-
-ALLOWED_ACTIONS = {"READ", "WRITE", "DELETE", "VALIDATE", "MCP"}
+ALLOWED_ACTIONS = {"READ", "WRITE", "DELETE", "VALIDATE", "MCP", "RUN"}
 
 
 class ValidationError(Exception):
@@ -15,8 +13,6 @@ def validate_response(obj: dict) -> None:
         _validate_plan(obj)
     elif response_type == "final":
         _validate_final(obj)
-    elif response_type == "tool":
-        _validate_tool(obj)
     elif response_type == "file_request":
         _validate_file_request(obj)
     else:
@@ -42,8 +38,10 @@ def _validate_plan(obj: dict) -> None:
             _require_nonempty_string(step, "tool",   context=f"steps[{i}]")
             if "args" in step and not isinstance(step["args"], dict):
                 raise ValidationError(f"steps[{i}].args must be an object")
-            if "path" not in step:
-                step["path"] = step.get("tool", "mcp")
+        elif action == "RUN":
+            _require_nonempty_string(step, "command", context=f"steps[{i}]")
+            if "cwd" in step and not isinstance(step["cwd"], str):
+                raise ValidationError(f"steps[{i}].cwd must be a string")
         else:
             _require_nonempty_string(step, "path", context=f"steps[{i}]")
         if action == "WRITE":
@@ -64,32 +62,13 @@ def _validate_plan(obj: dict) -> None:
         raise ValidationError("plan.data.memory_update_needed is required")
     if not isinstance(data["memory_update_needed"], bool):
         raise ValidationError("plan.data.memory_update_needed must be boolean")
+    if "summary" in data and not isinstance(data["summary"], str):
+        raise ValidationError("plan.data.summary must be a string")
 
 
 def _validate_final(obj: dict) -> None:
     data = _require_dict(obj, "data")
     _require_nonempty_string(data, "summary", context="data")
-
-    if "tests_ran" not in data:
-        raise ValidationError("final.data.tests_ran is required")
-    tests_ran = data["tests_ran"]
-    if not isinstance(tests_ran, bool):
-        raise ValidationError("final.data.tests_ran must be boolean")
-
-    if "tests_passed" not in data:
-        raise ValidationError("final.data.tests_passed is required")
-    tests_passed = data["tests_passed"]
-
-    if not tests_ran:
-        if tests_passed is not None:
-            raise ValidationError(
-                "final.data.tests_passed must be null when tests_ran is false"
-            )
-    else:
-        if not isinstance(tests_passed, bool):
-            raise ValidationError(
-                "final.data.tests_passed must be boolean when tests_ran is true"
-            )
 
     if "files_written" not in data:
         raise ValidationError("final.data.files_written is required")
@@ -113,15 +92,6 @@ def _validate_file_request(obj: dict) -> None:
         if f.startswith("/") or f.startswith(".."):
             raise ValidationError(f"file_request.data.files[{i}] must be a relative path")
     _require_nonempty_string(data, "reason", context="data")
-
-
-def _validate_tool(obj: dict) -> None:
-    data = _require_dict(obj, "data")
-    _require_nonempty_string(data, "name", context="data")
-    if "args" not in data:
-        raise ValidationError("tool.data.args is required")
-    if not isinstance(data["args"], dict):
-        raise ValidationError("tool.data.args must be an object")
 
 
 def _require_dict(obj: dict, key: str, context: str = "root") -> dict:

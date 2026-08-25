@@ -3,14 +3,12 @@ Logger — adapted from ts_piot.
 Writes to console (colored), daily rotating file, and broadcasts to WebSocket clients.
 """
 
-import asyncio
 import logging
-import os
 from collections import deque
 from datetime import datetime
 from pathlib import Path
 
-from logger.broadcast import get_main_loop
+from logger.broadcast import fanout_text
 
 # ── Module-level singletons shared with the API server ────────────────────
 LOG_BUFFER: deque[str] = deque(maxlen=2000)
@@ -37,14 +35,7 @@ def push_log(line: str) -> None:
     if not line:
         return
     LOG_BUFFER.append(line)
-    loop = get_main_loop()
-    if loop is None:
-        return
-    for ws in list(WS_CLIENTS):
-        try:
-            asyncio.run_coroutine_threadsafe(ws.send_text(line), loop)
-        except Exception:
-            pass
+    fanout_text(WS_CLIENTS, line)
 
 
 # ── Handlers ───────────────────────────────────────────────────────────────
@@ -55,7 +46,7 @@ class WebLogHandler(logging.Handler):
         try:
             push_log(self.format(record))
         except Exception:
-            pass
+            self.handleError(record)
 
 
 class ColoredFormatter(logging.Formatter):

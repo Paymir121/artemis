@@ -15,21 +15,20 @@ py -3 main.py
 
 ```
 agent/             — run_agent(), code_stripper, symbol_index (pipeline)
-api/               — FastAPI endpoints (/config, /run, /status, /steps, /sessions, /ws/logs)
+api/               — FastAPI routes, run_service, battle, CurrentRun
 config/            — ConfigManager, ConfigSnapshot
 core/              — ContextBudget, PathSandbox, DispatchResult
 events/            — EventBus (with on_post hook), STEP_START/STEP_DONE events
 llm/               — HTTP client, prompt builders (plan, final, compress, classify)
 logger/            — py_logger (color + file + WebSocket broadcast)
-memory/            — MemoryManager (legacy .artemis_memory/; replaced by sessions)
-orchestrator/      — execution loop (READ / WRITE / VALIDATE / MCP steps)
+orchestrator/      — execution loop (READ / WRITE / VALIDATE / MCP / RUN steps)
 schema/            — parser, validator, final_enforcer
-sessions/          — SQLAlchemy AgentSession + Step in artemis.sqlite3
+sessions/          — SQLAlchemy AgentSession + Step + SessionMemoryStore
 static/            — Bootstrap 5 SPA (run panel, session history, steps card, settings tabs)
 tools/             — ToolRegistry, read_file, write_file, compile_check, mcp_client
-utils/             — path_utils
 main.py            — entry point (uvicorn.run)
 config.json        — all settings
+.artemis/          — shipped profile templates (rules, skills, vault INDEX)
 artemis.sqlite3    — sessions/steps/memory (agent_sessions, agent_steps)
 ```
 
@@ -57,7 +56,7 @@ artemis.sqlite3    — sessions/steps/memory (agent_sessions, agent_steps)
     "ignored_patterns": [],
     "events_compress_threshold": 8000
   },
-  "agent":   { "llm_retries": 3 },
+  "agent":   { "llm_retries": 3, "repair_retries": 1, "error_recovery_retries": 2, "execution_mode": "auto" },
   "api":     { "host": "127.0.0.1", "port": 8000 },
   "work_dir": "C:\\path\\to\\your\\project",
   "prompts": {
@@ -92,7 +91,18 @@ The main page shows a real-time table of execution steps (READ/WRITE/VALIDATE/MC
 ### Sessions
 Each run is persisted as a row in `artemis.sqlite3` (`agent_sessions` / `agent_steps` / `agent_messages`) with its own isolated memory (`memory_md`). The run panel is a conversation: every prompt and answer stays in the thread; execution steps (many READ/WRITE actions) stay in the DB and the log, not on the page. Pick an existing session to continue it, or "Новая сессия" to start fresh.
 
-The `/run` endpoint always attaches a session (creates one, or reuses `session_id` from the body) and returns `session_id` in the 202 response.
+The `/run` endpoint always attaches a session (creates one, or reuses `session_id` from the body) and returns `session_id` in the 202 response. The sidebar lists every repository that already has chats (`GET /projects`) so you can switch project, then switch chat. The last selected project is remembered in the browser.
+
+### Execution Modes
+Pick how much the agent stops to ask before acting — the "Режим выполнения" selector next to the model-routing selector:
+- **Авто (`auto`)**: no pauses — today's default behavior.
+- **План (`plan`)**: research (READ) runs on its own. Then a reviewable plan is shown — what to change and how (`summary`) plus any WRITE/DELETE/MCP/RUN — and waits for "Одобрить". Extra READ in that plan is ignored. Follow-up questions keep the prior turn so "как это исправить?" is answered against the previous findings.
+- **Вручную (`manual`)**: every WRITE/DELETE/MCP step pauses for approval before it runs (READ/VALIDATE never do — they're not destructive).
+
+Rejecting a plan or step stops the run cleanly (status `rejected`) — the same as clicking cancel. The `/run` endpoint accepts `execution_mode` to override `agent.execution_mode` for a single run; `POST /run/approve` / `POST /run/reject` resolve whatever is currently pending.
+
+### Error Recovery
+If a step fails for a real reason (write error, a MCP tool call failing, a compile check failing — not just a malformed LLM response, which already has its own repair loop) the agent doesn't just give up: it sends the error back to the model and asks for a corrected plan, up to `agent.error_recovery_retries` times (default 2). If the model decides the task can't be salvaged, it says so and the final summary explains what happened instead of a bare failure.
 
 ### System Prompts
 Configure custom instructions prepended to the planning system prompt. Choose from presets (default, python_complex) or write your own. Managed in Settings → Промпты.
@@ -118,7 +128,10 @@ If the execution events log exceeds `events_compress_threshold` characters, the 
 
 ### MCP Tools
 The agent can call external MCP servers (databases, APIs, services) using STDIO transport.
-Configure servers in `mcp.servers`. The LLM can use `{"action": "MCP", "server": "name", "tool": "tool_name", "args": {}}` steps in its plan.
+Configure servers in `mcp.servers`. Default is an empty list (see `.artemis/mcp.json.example`). The LLM can use `{"action": "MCP", "server": "name", "tool": "tool_name", "args": {}}` steps in its plan.
+
+### Profile, skills, knowledge base
+Artemis is independent of Cursor/Claude. Shipped templates live in `.artemis/` in this repo. On first start, missing files are copied to `~/.artemis/` (never overwritten). Durable notes go in `~/.artemis/vault`; only a truncated `INDEX.md` is injected into the plan. Read or write articles with relative paths `vault/INDEX.md`, `vault/sessions/...`. Session memory (`session.md` in SQLite) is per conversation thread and is not the vault.
 
 ## Requirements
 

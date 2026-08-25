@@ -1,5 +1,7 @@
 from sessions.manager import (
     InvalidSessionId,
+    MemoryStore,
+    MemoryWriteDenied,
     SessionMemoryStore,
     SessionNotFound,
     SessionStore,
@@ -10,6 +12,8 @@ __all__ = [
     "AgentSession",
     "Base",
     "InvalidSessionId",
+    "MemoryStore",
+    "MemoryWriteDenied",
     "SessionMemoryStore",
     "SessionMessage",
     "SessionNotFound",

@@ -45,6 +45,8 @@
         file_request: ["fa-magnifying-glass", "Подбираю файлы для контекста…"],
         plan:         ["fa-comment-dots",     "Генерирую план…"],
         plan_retry:   ["fa-rotate",           "Повторная попытка плана (контекст был слишком большим)…"],
+        change_plan:  ["fa-list-check",       "Формирую план изменений для одобрения…"],
+        change_plan_retry: ["fa-rotate",      "План был только чтением — запрашиваю предложение правок…"],
         final:        ["fa-pen-to-square",    "Готовлю итоговый отчёт…"],
         classify:     ["fa-crosshairs",       "Определяю сложность задачи…"],
         compress:     ["fa-compress",         "Сжимаю лог выполнения…"],
@@ -74,6 +76,33 @@
             case "RUN_CANCELLED": {
                 const text = "Остановлено пользователем";
                 addLine("fa-hand", "feed-cancelled", escHtml(text), text);
+                break;
+            }
+
+            case "RUN_REJECTED": {
+                const text = "Отклонено пользователем";
+                addLine("fa-hand", "feed-cancelled", escHtml(text), text);
+                break;
+            }
+
+            case "ERROR_RECOVERY_ATTEMPT": {
+                const text = `Ошибка при выполнении (${data.path || data.action || ""}): ${data.reason || ""} — ` +
+                    `прошу модель предложить восстановление (попытка ${data.attempt}/${data.max_attempts})`;
+                addLine("fa-life-ring", "feed-error", escHtml(text), text);
+                break;
+            }
+
+            case "APPROVAL_REQUESTED": {
+                const label = data.kind === "plan" ? "план" : `шаг ${data.action || ""} ${data.path || ""}`;
+                const text = `Жду подтверждения: ${label}`;
+                addLine("fa-hand-point-up", "feed-llm", escHtml(text), text);
+                break;
+            }
+
+            case "PERMISSION_REQUEST": {
+                const text = `Нужно разрешение: ${data.action || ""} ${data.target || ""}`.trim();
+                addLine("fa-shield-halved", "feed-llm", escHtml(text), text);
+                if (typeof pollStatus === "function") pollStatus();
                 break;
             }
 

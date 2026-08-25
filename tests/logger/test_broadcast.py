@@ -56,3 +56,25 @@ async def test_push_log_without_main_loop_does_not_raise():
         assert ws.sent == []
     finally:
         WS_CLIENTS.discard(ws)
+
+
+class BrokenWebSocket:
+    async def send_text(self, text: str) -> None:
+        raise RuntimeError("socket dead")
+
+
+async def test_fanout_discards_dead_websocket():
+    set_main_loop(asyncio.get_running_loop())
+    dead = BrokenWebSocket()
+    WS_CLIENTS.add(dead)
+    try:
+        def _worker():
+            push_log("ping dead socket")
+
+        t = threading.Thread(target=_worker)
+        t.start()
+        t.join(timeout=2)
+        await asyncio.sleep(0.05)
+        assert dead not in WS_CLIENTS
+    finally:
+        WS_CLIENTS.discard(dead)

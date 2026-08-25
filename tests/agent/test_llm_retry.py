@@ -80,6 +80,28 @@ def test_finish_reason_length_does_not_retry(monkeypatch, cfg):
     assert ends[0].data["ok"] is False
 
 
+def test_n_keep_overflow_does_not_retry(monkeypatch, cfg):
+    calls = {"n": 0}
+
+    def _overflow(*a, **kw):
+        calls["n"] += 1
+        raise LLMError(
+            'LM Studio HTTP 400: {"error":"The number of tokens to keep from the '
+            'initial prompt is greater than the context length (n_keep: 16032>= n_ctx: 15104)."}'
+        )
+
+    monkeypatch.setattr(runner, "chat", _overflow)
+    events = []
+    bus = EventBus(on_post=events.append)
+
+    result = runner._llm_with_retry([{"role": "user", "content": "hi"}], cfg, bus, "plan")
+
+    assert result is None
+    assert calls["n"] == 1
+    ends = [e for e in events if e.kind == LLM_CALL_END]
+    assert len(ends) == 1
+
+
 def test_pre_cancelled_event_skips_the_call_entirely(monkeypatch, cfg):
     calls = {"n": 0}
     monkeypatch.setattr(runner, "chat", lambda *a, **kw: calls.__setitem__("n", calls["n"] + 1) or "ok")

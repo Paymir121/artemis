@@ -1,0 +1,15 @@
+{
+  "mcp": {
+    "servers": [
+      {
+        "name": "artemis-kb",
+        "command": ["python", "tools/artemis_kb_mcp.py"],
+        "env": {},
+        "enabled": true,
+        "comment": "Shipped with Artemis — auto-seeded on first run. Use kb_index, kb_read, kb_write_session."
+      }
+    ],
+    "init_timeout_seconds": 10,
+    "call_timeout_seconds": 30
+  }
+}

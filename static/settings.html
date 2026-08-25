@@ -24,6 +24,14 @@
         <span class="service-title">Artemis</span>
     </div>
 
+    <div class="sidebar-sessions-label">Проект</div>
+    <div class="sidebar-project">
+        <select id="projectSelect" class="form-select form-select-sm" onchange="onProjectSelected()"
+                title="Переключение между репозиториями">
+            <option value="">Нет проектов</option>
+        </select>
+    </div>
+
     <a href="/?new=1" class="sidebar-new-chat">
         <i class="fas fa-plus"></i>
         Новый чат
@@ -532,7 +540,7 @@
             <div class="tab-pane fade" id="tab-layers">
                 <div class="page-card">
                     <div class="page-card-header">
-                        <span class="page-card-title">Слоистый контекст — канон, skills, память «из коробки»</span>
+                        <span class="page-card-title">Слоистый контекст — канон, skills, vault Artemis</span>
                     </div>
                     <div class="page-card-body">
                         <div class="page-alert page-alert-info mb-3">
@@ -566,27 +574,41 @@
                                 </div>
                             </div>
 
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-8">
+                                    <label class="form-label fw-semibold">Путь vault</label>
+                                    <input class="form-control" type="text" name="vault_path"
+                                           placeholder="~/.artemis/vault"
+                                           style="font-family:Consolas,monospace;font-size:12px">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Max INDEX bytes</label>
+                                    <input class="form-control" type="number" name="max_index_bytes"
+                                           min="200" step="200" placeholder="2000">
+                                </div>
+                            </div>
+
                             <div class="mb-3">
-                                <label class="form-label fw-semibold">Импортируемые файлы канона (по одному пути на строку)</label>
+                                <label class="form-label fw-semibold">Импортируемые файлы канона (по одному пути на строку, необязательно)</label>
                                 <textarea class="form-control" id="layersCanonFiles" rows="3"
                                           style="font-family:Consolas,monospace;font-size:12px"
-                                          placeholder="C:\Users\you\.claude\CLAUDE.md"></textarea>
+                                          placeholder="не заполняйте — Artemis не читает Cursor/Claude сам"></textarea>
                             </div>
                             <div class="mb-4">
-                                <label class="form-label fw-semibold">Импортируемые папки skills (по одной на строку)</label>
+                                <label class="form-label fw-semibold">Импортируемые папки skills (по одной на строку, необязательно)</label>
                                 <textarea class="form-control" id="layersSkillsDirs" rows="3"
                                           style="font-family:Consolas,monospace;font-size:12px"
-                                          placeholder="C:\Users\you\.claude\skills"></textarea>
+                                          placeholder="не заполняйте — скиллы из ~/.artemis/skills"></textarea>
                             </div>
 
                             <div class="page-alert page-alert-info mb-4">
                                 <i class="fas fa-info-circle me-2"></i>
-                                Свой профиль Artemis подхватывается всегда, без настройки:
-                                <code>~/.artemis/ARTEMIS.md</code> (глобальный канон) и
-                                <code>~/.artemis/skills/</code>. В самом проекте — его
-                                <code>ARTEMIS.md</code> / <code>AGENTS.md</code> / <code>CLAUDE.md</code>, если есть
-                                (переиспользуется, отдельный файл не обязателен). Импорт выше — опциональные
-                                внешние источники, только на чтение.
+                                Профиль: <code>~/.artemis/ARTEMIS.md</code>, <code>skills/</code>,
+                                <code>vault/INDEX.md</code> (в промпт — только урезанный индекс, статьи через
+                                <code>vault/...</code>). Шаблоны — в репозитории <code>.artemis/</code>.
+                                Канон целевого проекта: <code>.artemis/ARTEMIS.md</code> или
+                                <code>ARTEMIS.md</code> / <code>AGENTS.md</code> / <code>CLAUDE.md</code>.
+                                Cursor и Claude не импортируются.
                             </div>
 
                             <div class="d-flex align-items-center gap-3 flex-wrap">
@@ -594,7 +616,7 @@
                                     <i class="fas fa-save me-1"></i> Сохранить
                                 </button>
                                 <button type="button" class="btn-secondary" onclick="rescanContextLayers()">
-                                    <i class="fas fa-sync-alt me-1"></i> Обновить правила с других агентов
+                                    <i class="fas fa-sync-alt me-1"></i> Дописать недостающие файлы ~/.artemis
                                 </button>
                                 <span id="msg-context_layers" class="alert-sm"></span>
                             </div>

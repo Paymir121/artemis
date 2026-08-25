@@ -26,32 +26,18 @@ pip install -r requirements.txt
 
 ```
 artemis/
-├── core/              # Core utilities and safety mechanisms
-│   ├── context_budget.py    # Token/byte limit management
-│   ├── path_sandbox.py      # Security-first path validation
-│   └── dispatch_result.py   # Result handling
-├── events/            # Event-driven communication
-│   ├── bus.py         # Simple event bus implementation
-│   └── event_types.py # Event type definitions
-├── llm/               # LLM integration
-│   ├── client.py      # Chat interface
-│   └── prompts.py     # Prompt templates
-├── memory/            # Memory management
-│   └── manager.py     # Session state tracking
-├── orchestrator/      # Main orchestration logic
-│   └── orchestrator.py
-├── schema/            # Schema validation and enforcement
-│   ├── final_enforcer.py
-│   ├── parser.py
-│   └── validator.py
-├── tools/             # Tool registry and execution
-│   ├── compile_check.py    # Python code validation
-│   ├── read_file.py        # File reading utilities
-│   └── write_file.py       # Safe file writing
-├── utils/             # Utility functions
-│   └── path_utils.py
+├── api/               # FastAPI routes, run_service, CurrentRun
+├── agent/             # run_agent pipeline
+├── core/              # PathSandbox, ContextBudget, DispatchResult
+├── events/            # EventBus + event types
+├── llm/               # Chat client + prompt builders
+├── sessions/          # SQLite sessions + SessionMemoryStore
+├── orchestrator/      # Plan execution state machine
+├── schema/            # parse → validate → enforce_final
+├── tools/             # ToolRegistry + file/MCP/RUN tools
+├── static/            # Web UI
 ├── main.py            # Entry point
-└── README.md          # Project documentation
+└── README.md
 ```
 
 ## Core Features
@@ -129,19 +115,18 @@ from tools.compile_check import compile_check
 is_valid, error = compile_check("code.py")
 ```
 
-## Memory Management
+## Session Memory
 
-The memory manager tracks session state:
-- Stores conversation history
-- Manages context windows
-- Provides retrieval for relevant information
+Per-session notes live in SQLite (`agent_sessions.memory_md`) via `SessionMemoryStore`:
 
 ```python
-from memory.manager import MemoryManager
+from sessions.manager import SessionStore, SessionMemoryStore
 
-memory = MemoryManager()
-memory.add_message(role="user", content="Hello")
-history = memory.get_history(limit=10)
+store = SessionStore()
+sid = store.create_session(project_root="C:/proj", task="demo")
+memory = SessionMemoryStore(store, sid)
+memory.write_file("session.md", "user prefers pytest")
+note = memory.read_file("session.md")
 ```
 
 ## Error Handling

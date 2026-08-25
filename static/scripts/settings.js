@@ -298,6 +298,10 @@ function loadContextLayersForm(layers) {
         if (maxSkills) maxSkills.value = layers.max_skills_injected ?? 3;
         const maxSkillBytes = form.querySelector("[name='max_skill_bytes']");
         if (maxSkillBytes) maxSkillBytes.value = layers.max_skill_bytes ?? 2000;
+        const vaultPath = form.querySelector("[name='vault_path']");
+        if (vaultPath) vaultPath.value = layers.vault_path || "~/.artemis/vault";
+        const maxIndex = form.querySelector("[name='max_index_bytes']");
+        if (maxIndex) maxIndex.value = layers.max_index_bytes ?? 2000;
     }
     const imp = layers.import || {};
     const canonEl  = $("layersCanonFiles");
@@ -313,7 +317,7 @@ function renderLayersDetected(imp) {
     const canon  = imp.canon_files  || [];
     const skills = imp.skills_dirs || [];
     if (!canon.length && !skills.length) {
-        el.textContent = "Импорт не настроен — используется только собственный профиль ~/.artemis.";
+        el.textContent = "Импорт пуст — канон, skills и vault из ~/.artemis (шаблоны в репозитории .artemis/).";
         return;
     }
     const parts = [];
@@ -334,6 +338,8 @@ async function saveContextLayers() {
         max_canon_bytes:     Number(form?.querySelector("[name='max_canon_bytes']")?.value || 4000),
         max_skills_injected: Number(form?.querySelector("[name='max_skills_injected']")?.value || 3),
         max_skill_bytes:     Number(form?.querySelector("[name='max_skill_bytes']")?.value || 2000),
+        vault_path:          form?.querySelector("[name='vault_path']")?.value || "~/.artemis/vault",
+        max_index_bytes:     Number(form?.querySelector("[name='max_index_bytes']")?.value || 2000),
         import: {
             canon_files: _linesToList($("layersCanonFiles")?.value || ""),
             skills_dirs: _linesToList($("layersSkillsDirs")?.value || ""),
@@ -360,22 +366,15 @@ async function saveContextLayers() {
 }
 
 async function rescanContextLayers() {
-    showMsg("context_layers", "muted", "Сканирование...");
+    showMsg("context_layers", "muted", "Проверяю шаблоны...");
     try {
         const r = await fetch("/context_layers/rescan", { method: "POST" });
         const d = await r.json();
         if (r.ok) {
-            const imp = d.detected || {};
-            const canonEl  = $("layersCanonFiles");
-            const skillsEl = $("layersSkillsDirs");
-            if (canonEl)  canonEl.value  = (imp.canon_files || []).join("\n");
-            if (skillsEl) skillsEl.value = (imp.skills_dirs || []).join("\n");
-            renderLayersDetected({ canon_files: imp.canon_files, skills_dirs: imp.skills_dirs });
-            const nCanon  = (imp.canon_files  || []).length;
-            const nSkills = (imp.skills_dirs || []).length;
-            const msg = (!nCanon && !nSkills)
-                ? "Другие агенты не найдены — импорт очищен, список сохранён"
-                : `Правила обновлены и сохранены (канон: ${nCanon}, skills: ${nSkills})`;
+            const copied = (d.detected && d.detected.copied) || [];
+            const msg = copied.length
+                ? `Добавлено в профиль: ${copied.length} файл(ов)`
+                : "Недостающих файлов нет — существующие не тронуты";
             showMsg("context_layers", "success", msg);
         } else {
             const err = r.status === 409
@@ -548,17 +547,68 @@ document.querySelectorAll("[data-bs-toggle='tab']").forEach(btn => {
 });
 
 // ── Init ──────────────────────────────────────────────────────────────────
+const PROJECT_KEY = "artemis.project_root";
+
+function _rootKey(p) {
+    return String(p || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+}
+
+function _projectName(root) {
+    const parts = String(root || "").replace(/[\\/]+$/, "").split(/[\\/]/).filter(Boolean);
+    return parts[parts.length - 1] || root || "";
+}
+
+function _paintProjectSelect(projects, current) {
+    const sel = $("projectSelect");
+    if (!sel) return;
+    const list = Array.isArray(projects) ? projects.slice() : [];
+    if (current && !list.some(p => _rootKey(p.project_root) === _rootKey(current))) {
+        list.unshift({ project_root: current, session_count: 0 });
+    }
+    const nameCount = {};
+    for (const p of list) {
+        const n = _projectName(p.project_root);
+        nameCount[n] = (nameCount[n] || 0) + 1;
+    }
+    if (!list.length) {
+        sel.innerHTML = '<option value="">Нет проектов</option>';
+        return;
+    }
+    const esc = t => String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    sel.innerHTML = list.map(p => {
+        const name = _projectName(p.project_root);
+        const label = nameCount[name] > 1 ? `${name} — ${p.project_root}` : name;
+        const count = p.session_count ? ` (${p.session_count})` : "";
+        return `<option value="${esc(p.project_root)}">${esc(label + count)}</option>`;
+    }).join("");
+    const match = list.find(p => _rootKey(p.project_root) === _rootKey(current));
+    sel.value = match ? match.project_root : list[0].project_root;
+}
+
+async function onProjectSelected() {
+    const root = ($("projectSelect")?.value || "").trim();
+    if (root) localStorage.setItem(PROJECT_KEY, root);
+    else localStorage.removeItem(PROJECT_KEY);
+    await loadSidebarSessions();
+}
+
 async function loadSidebarSessions() {
     const list = $("sessionList");
     if (!list) return;
     try {
-        const cr = await fetch("/config");
-        const cfg = await cr.json();
-        const root = (cfg.work_dir || "").trim();
+        const pr = await fetch("/projects");
+        const pd = await pr.json();
+        const projects = pd.projects || [];
+        const saved = (localStorage.getItem(PROJECT_KEY) || "").trim();
+        const root = saved
+            || (projects[0] && projects[0].project_root)
+            || "";
+        _paintProjectSelect(projects, root);
         if (!root) {
-            list.innerHTML = '<div class="sidebar-sessions-empty">Нет work_dir</div>';
+            list.innerHTML = '<div class="sidebar-sessions-empty">Нет проектов</div>';
             return;
         }
+        if (root) localStorage.setItem(PROJECT_KEY, root);
         const r = await fetch("/sessions?project_root=" + encodeURIComponent(root));
         const d = await r.json();
         const sessions = d.sessions || [];
@@ -578,6 +628,7 @@ async function loadSidebarSessions() {
         list.querySelectorAll(".session-item").forEach(el => {
             el.addEventListener("click", () => {
                 localStorage.setItem("artemis.session." + root, el.dataset.id);
+                localStorage.setItem(PROJECT_KEY, root);
                 location.href = "/";
             });
         });

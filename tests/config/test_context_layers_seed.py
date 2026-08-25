@@ -11,54 +11,46 @@ def cfg_path(tmp_path: Path) -> Path:
     return tmp_path / "config.json"
 
 
-def _detection(**overrides):
-    base = {"canon_files": [], "skills_dirs": [], "used_toolkit": False, "found": []}
-    base.update(overrides)
-    return base
-
-
-def test_seeds_context_layers_when_missing(cfg_path, monkeypatch):
+def test_seeds_empty_import_when_section_missing(cfg_path, tmp_path, monkeypatch):
     monkeypatch.setattr(
-        "agent.env_detect.detect_agent_environment",
-        lambda: _detection(canon_files=["C:\\x\\CLAUDE.md"], skills_dirs=["C:\\x\\skills"], used_toolkit=True),
+        "agent.env_detect.seed_user_profile",
+        lambda: ["ARTEMIS.md"],
     )
     mgr = ConfigManager(path=cfg_path)
 
-    detection = mgr.ensure_context_layers_seeded()
+    result = mgr.ensure_context_layers_seeded()
 
-    assert detection is not None
-    assert detection["used_toolkit"] is True
+    assert result is not None
+    assert result["copied"] == ["ARTEMIS.md"]
+    assert result["seeded_section"] is True
     raw = mgr.read_raw()
-    assert raw["context_layers"]["import"]["canon_files"] == ["C:\\x\\CLAUDE.md"]
-    assert raw["context_layers"]["import"]["skills_dirs"] == ["C:\\x\\skills"]
+    assert raw["context_layers"]["import"]["canon_files"] == []
+    assert raw["context_layers"]["import"]["skills_dirs"] == []
 
 
-def test_does_not_reseed_when_section_already_exists(cfg_path, monkeypatch):
+def test_does_not_reseed_section_when_already_exists(cfg_path, monkeypatch):
     cfg_path.write_text(
         json.dumps({"context_layers": {"import": {"canon_files": ["kept.md"], "skills_dirs": []}}}),
         encoding="utf-8",
     )
     calls = {"n": 0}
 
-    def _detect():
+    def _seed():
         calls["n"] += 1
-        return _detection(canon_files=["should-not-appear.md"])
+        return []
 
-    monkeypatch.setattr("agent.env_detect.detect_agent_environment", _detect)
+    monkeypatch.setattr("agent.env_detect.seed_user_profile", _seed)
     mgr = ConfigManager(path=cfg_path)
 
     result = mgr.ensure_context_layers_seeded()
 
     assert result is None
-    assert calls["n"] == 0  # detection never even ran
+    assert calls["n"] == 1
     assert mgr.read_raw()["context_layers"]["import"]["canon_files"] == ["kept.md"]
 
 
 def test_does_not_overwrite_a_manual_edit_on_second_call(cfg_path, monkeypatch):
-    monkeypatch.setattr(
-        "agent.env_detect.detect_agent_environment",
-        lambda: _detection(canon_files=["first.md"]),
-    )
+    monkeypatch.setattr("agent.env_detect.seed_user_profile", lambda: [])
     mgr = ConfigManager(path=cfg_path)
     mgr.ensure_context_layers_seeded()
 
@@ -74,7 +66,7 @@ def test_does_not_overwrite_a_manual_edit_on_second_call(cfg_path, monkeypatch):
 
 def test_seed_preserves_other_untouched_config(cfg_path, monkeypatch):
     cfg_path.write_text(json.dumps({"llm": {"model": "my-model"}}), encoding="utf-8")
-    monkeypatch.setattr("agent.env_detect.detect_agent_environment", lambda: _detection())
+    monkeypatch.setattr("agent.env_detect.seed_user_profile", lambda: [])
     mgr = ConfigManager(path=cfg_path)
 
     mgr.ensure_context_layers_seeded()
@@ -84,14 +76,13 @@ def test_seed_preserves_other_untouched_config(cfg_path, monkeypatch):
     assert "context_layers" in raw
 
 
-def test_load_snapshot_reflects_seeded_import(cfg_path, monkeypatch):
-    monkeypatch.setattr(
-        "agent.env_detect.detect_agent_environment",
-        lambda: _detection(canon_files=["a.md"], skills_dirs=["b"]),
-    )
+def test_load_snapshot_empty_import_after_seed(cfg_path, monkeypatch):
+    monkeypatch.setattr("agent.env_detect.seed_user_profile", lambda: [])
     mgr = ConfigManager(path=cfg_path)
     mgr.ensure_context_layers_seeded()
 
     snap = mgr.load_snapshot()
-    assert snap.context_layers_import_canon == ("a.md",)
-    assert snap.context_layers_import_skills == ("b",)
+    assert snap.context_layers_import_canon == ()
+    assert snap.context_layers_import_skills == ()
+    assert snap.context_layers_vault_path == "~/.artemis/vault"
+    assert snap.context_layers_max_index_bytes == 2000

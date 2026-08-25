@@ -24,7 +24,7 @@ def _final_raw():
     return json.dumps({
         "type": "final",
         "data": {
-            "summary": "done", "tests_ran": False, "tests_passed": None,
+            "summary": "done",
             "files_written": [], "memory_updates": {},
         },
     })
@@ -144,7 +144,7 @@ def test_second_run_in_same_session_sees_written_memory(tmp_path, monkeypatch):
         return json.dumps({
             "type": "final",
             "data": {
-                "summary": "done", "tests_ran": False, "tests_passed": None,
+                "summary": "done",
                 "files_written": [],
                 "memory_updates": {"session.md": "user prefers pytest"},
             },
