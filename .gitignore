@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual env
+.venv/
+venv/
+env/
+
+# Local settings / secrets (личные, не для репозитория)
+config.json
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+logs/
+*.log
+
+# Databases
+*.sqlite3
+*.sqlite3-journal
+*.db
+
+# Agent-generated / auxiliary data
+.artemis_memory/
+output/

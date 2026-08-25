@@ -38,42 +38,56 @@ def _native_base(base_url: str) -> str:
 
 
 def _fetch_native_models(base_url: str) -> list[dict]:
-    """Fetch model list from LM Studio native /api/v1/models. Returns [] on error."""
+    """Fetch model list from LM Studio native /api/v1/models. Returns [] on error.
+
+    Handles both response shapes seen in the wild: v1 nests the list under
+    "models", older/v0-style servers use "data".
+    """
     url = f"{_native_base(base_url)}/models"
     req = urllib.request.Request(url, method="GET")
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read())
-        return data.get("data", [])
+        return data.get("models") or data.get("data") or []
     except Exception:
         return []
 
 
+def _model_id(m: dict) -> str:
+    """LM Studio keys the model by "key" (v1) or "id" (v0) depending on server version."""
+    return str(m.get("key") or m.get("id") or "")
+
+
 def _parse_model_info(m: dict) -> ModelInfo:
-    instances = m.get("loaded_instances") or []
-    loaded_ctx = None
-    if instances:
-        loaded_ctx = (instances[0].get("config") or {}).get("context_length")
-        if loaded_ctx:
-            loaded_ctx = int(loaded_ctx)
+    loaded_ctx = m.get("loaded_context_length")
+    if loaded_ctx is None:
+        instances = m.get("loaded_instances") or []
+        if instances:
+            loaded_ctx = (instances[0].get("config") or {}).get("context_length")
+
+    quant = m.get("quantization")
+    quantization = quant.get("name", "") if isinstance(quant, dict) else str(quant or "")
+
+    caps = m.get("capabilities")
+    capabilities = [k for k, v in caps.items() if v is True] if isinstance(caps, dict) else list(caps or [])
 
     return ModelInfo(
-        id=str(m.get("id", "")),
-        architecture=str(m.get("architecture", "")),
-        quantization=str(m.get("quantization", "")),
-        parameter_count=str(m.get("parameter_count", "")),
-        format=str(m.get("format", "")),
+        id=_model_id(m),
+        architecture=str(m.get("architecture") or m.get("arch") or ""),
+        quantization=quantization,
+        parameter_count=str(m.get("params_string") or m.get("parameter_count") or ""),
+        format=str(m.get("format") or m.get("compatibility_type") or ""),
         max_context_length=int(m["max_context_length"]) if m.get("max_context_length") else None,
-        loaded_context_length=loaded_ctx,
-        capabilities=list(m.get("capabilities") or []),
+        loaded_context_length=int(loaded_ctx) if loaded_ctx else None,
+        capabilities=capabilities,
     )
 
 
 def list_models(base_url: str = LM_STUDIO_BASE) -> list[str]:
     """Return model IDs available in LM Studio."""
-    models = _fetch_native_models(base_url)
-    if models:
-        return [m["id"] for m in models if m.get("id")]
+    ids = [_model_id(m) for m in _fetch_native_models(base_url) if _model_id(m)]
+    if ids:
+        return ids
     # fallback to OpenAI-compatible endpoint
     req = urllib.request.Request(f"{base_url}/models", method="GET")
     try:
@@ -87,7 +101,7 @@ def list_models(base_url: str = LM_STUDIO_BASE) -> list[str]:
 def get_model_info(model: str, base_url: str = LM_STUDIO_BASE) -> ModelInfo | None:
     """Return rich ModelInfo for *model* via LM Studio native API. None if not found."""
     for m in _fetch_native_models(base_url):
-        if m.get("id") == model:
+        if _model_id(m) == model:
             return _parse_model_info(m)
     return None
 

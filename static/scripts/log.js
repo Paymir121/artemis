@@ -95,7 +95,7 @@
     if (hideLogBtn) {
         hideLogBtn.onclick = () => {
             logContainer.style.display = "none";
-            if (showLogBtn) showLogBtn.style.display = "block";
+            if (showLogBtn) showLogBtn.style.display = "";
             document.body.classList.remove("log-open");
         };
     }

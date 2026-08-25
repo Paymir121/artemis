@@ -128,13 +128,34 @@ def select_skills(task: str, project_root: str | Path, cfg) -> list[Skill]:
 
     scored: list[tuple[int, Skill]] = []
     for skill in candidates:
-        desc_words = _keywords(skill.description or skill.name)
+        desc_words = _keywords(skill.description or "") | _keywords(skill.name)
         overlap = len(task_words & desc_words)
         if overlap > 0:
             scored.append((overlap, skill))
 
     scored.sort(key=lambda pair: pair[0], reverse=True)
     return [skill for _, skill in scored[: max(0, cfg.context_layers_max_skills_injected)]]
+
+
+def skills_catalog(project_root: str | Path, cfg) -> str:
+    """Name + description of every discovered skill — cheap enough to always
+    fold into the plan prefix so the model can *list* skills, not only use
+    the three whose description happened to overlap the task."""
+    if not cfg.context_layers_enabled:
+        return ""
+    skills = discover_skills(_skill_dirs(project_root, cfg))
+    if not skills:
+        return ""
+    lines = [
+        "## Каталог доступных skills",
+        "Полные тела подставляются только при совпадении с задачей. "
+        "Для вопроса «какие skills доступны» отвечай по этому списку, "
+        "а не по .ai/skills текущего репозитория.",
+    ]
+    for s in skills:
+        desc = (s.description or "").strip() or "(нет описания)"
+        lines.append(f"- {s.name}: {desc}")
+    return "\n".join(lines)
 
 
 def skills_context(skills: list[Skill], cfg) -> str:
@@ -155,9 +176,11 @@ def discover_skills(dirs: list[Path]) -> list[Skill]:
             continue
         for sub in sorted(d.iterdir()):
             if sub.is_dir():
-                candidate = sub / "SKILL.md"
-                if candidate.is_file():
-                    _add_skill(skills, seen, candidate)
+                for skill_name in ("SKILL.md", "skill.md"):
+                    candidate = sub / skill_name
+                    if candidate.is_file():
+                        _add_skill(skills, seen, candidate)
+                        break
         for candidate in sorted(d.glob("*.md")):
             _add_skill(skills, seen, candidate)
     return skills
@@ -182,7 +205,7 @@ def _parse_skill_file(path: Path) -> Skill | None:
     except OSError:
         return None
 
-    name = path.parent.name if path.name == "SKILL.md" else path.stem
+    name = path.parent.name if path.name.upper() == "SKILL.MD" else path.stem
     description = ""
     body = text
 
@@ -206,9 +229,71 @@ def _parse_skill_file(path: Path) -> Skill | None:
 
 
 def _skill_dirs(project_root: str | Path, cfg) -> list[Path]:
-    dirs = [global_profile_dir() / "skills", Path(project_root) / ".artemis" / "skills"]
+    root = Path(project_root)
+    dirs = [
+        global_profile_dir() / "skills",
+        root / ".artemis" / "skills",
+        root / ".ai" / "skills",
+        root / ".claude" / "skills",
+    ]
     dirs.extend(Path(p).expanduser() for p in cfg.context_layers_import_skills)
     return dirs
+
+
+_VAULT_ENTRY_NAMES = frozenset({"home.md", "00_home.md"})
+
+
+def extra_read_roots(cfg) -> list[Path]:
+    """Imported canon files (or the vault dir for Home.md) + skills dirs —
+    READ-only sandbox extras. Regular canon stays a single file so importing
+    C:\\dev\\CLAUDE.md does not open all of C:\\dev for READ."""
+    if not cfg.context_layers_enabled:
+        return []
+    roots: list[Path] = []
+    seen: set[str] = set()
+
+    def _add(p: Path) -> None:
+        key = str(p).lower()
+        if key in seen:
+            return
+        seen.add(key)
+        roots.append(p)
+
+    for raw in cfg.context_layers_import_canon:
+        p = Path(raw).expanduser()
+        if p.name.lower() in _VAULT_ENTRY_NAMES:
+            _add(p.parent)
+        else:
+            _add(p)
+    for raw in cfg.context_layers_import_skills:
+        _add(Path(raw).expanduser())
+    return roots
+
+
+def mcp_catalog(cfg) -> str:
+    """Name + command of configured MCP servers — always cheap enough to
+    fold into the plan/final prefix so 'какие MCP' is answered from here,
+    not from this repository's source tree."""
+    if not cfg.context_layers_enabled:
+        return ""
+    servers = getattr(cfg, "mcp_servers", ()) or ()
+    if not servers:
+        return ""
+    lines = [
+        "## MCP-серверы (config.json)",
+        "Это машинные MCP, не репозиторий Artemis. "
+        "Для вопроса «какие MCP» отвечай по этому списку.",
+    ]
+    for spec in servers:
+        if not isinstance(spec, dict):
+            continue
+        name = spec.get("name") or "?"
+        enabled = spec.get("enabled", True)
+        cmd = spec.get("command") or []
+        cmd_s = " ".join(str(c) for c in cmd) if isinstance(cmd, list) else str(cmd)
+        flag = "вкл" if enabled else "выкл"
+        lines.append(f"- {name} ({flag}): {cmd_s}")
+    return "\n".join(lines)
 
 
 def _keywords(text: str) -> set[str]:

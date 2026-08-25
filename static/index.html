@@ -53,27 +53,8 @@
 <!-- ═══════════════════════════ MAIN (chat) ═══════════════════════════════ -->
 <main class="app-main chat-main">
     <header class="chat-topbar">
-        <div>
-            <div class="chat-topbar-title" id="threadMeta">Новый чат</div>
-            <div class="current-action" id="currentAction"></div>
-        </div>
-        <div class="chat-topbar-actions">
-            <button type="button" id="copyChatBtn" class="btn-copy" onclick="copyChat()" disabled
-                    title="Скопировать весь чат в буфер обмена">
-                <i class="fas fa-copy"></i> Копировать чат
-            </button>
-            <button type="button" id="refreshRulesBtn" class="btn-rules" onclick="refreshAgentRules()"
-                    title="Подтянуть канон и skills Claude / Cursor / Goose в слои контекста">
-                <i class="fas fa-book-open"></i> Обновить правила
-            </button>
-            <button type="button" id="battleBtn" class="btn-battle" onclick="runBattleTest()"
-                    title="Временно: 4 промпта в новой сессии">
-                <i class="fas fa-flask"></i> Боевой тест
-            </button>
-            <div id="statusBadge" class="status-badge idle">
-                <span class="status-dot"></span>Ожидание
-            </div>
-        </div>
+        <div class="chat-topbar-title" id="threadMeta">Новый чат</div>
+        <div class="current-action" id="currentAction"></div>
     </header>
 
     <div id="threadList" class="chat-thread">
@@ -119,6 +100,29 @@
         </div>
         <div id="runMsg" class="alert-sm"></div>
     </form>
+
+    <footer class="chat-statusbar">
+        <div id="statusBadge" class="status-badge idle">
+            <span class="status-dot"></span>Ожидание
+        </div>
+        <div class="chat-statusbar-actions">
+            <button type="button" id="copyChatBtn" class="btn-copy" onclick="copyChat()" disabled
+                    title="Скопировать весь чат в буфер обмена">
+                <i class="fas fa-copy"></i> Копировать чат
+            </button>
+            <button type="button" id="refreshRulesBtn" class="btn-rules" onclick="refreshAgentRules()"
+                    title="Подтянуть канон и skills Claude / Cursor / Goose в слои контекста">
+                <i class="fas fa-book-open"></i> Обновить правила
+            </button>
+            <button type="button" id="battleBtn" class="btn-battle" onclick="runBattleTest()"
+                    title="Временно: 4 промпта в новой сессии">
+                <i class="fas fa-flask"></i> Боевой тест
+            </button>
+            <button type="button" id="showLogBtn" class="btn-copy" title="Показать лог событий">
+                <i class="fas fa-terminal"></i> Лог
+            </button>
+        </div>
+    </footer>
 </main>
 
 <div id="feedSection" style="display:none">
@@ -153,10 +157,6 @@
     <div id="logResizer"></div>
     <pre id="logBox"></pre>
 </div>
-
-<button id="showLogBtn" class="btn btn-primary btn-sm">
-    <i class="fas fa-terminal me-1"></i> Лог
-</button>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/static/scripts/log.js"></script>

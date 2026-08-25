@@ -1,4 +1,0 @@
-desktop
-frontend
-lapti
-main

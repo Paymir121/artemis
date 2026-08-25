@@ -4,7 +4,7 @@ from core.path_sandbox import PathSandbox, PathSandboxError
 
 def delete_file(path: str, sandbox: PathSandbox) -> DispatchResult:
     try:
-        resolved = sandbox.validate(path)
+        resolved = sandbox.validate(path, write=True)
     except PathSandboxError as e:
         return DispatchResult(content=str(e), was_truncated=False, ok=False)
 

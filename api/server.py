@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from agent.runner import run_agent
-from config.manager import ConfigError, ConfigManager
+from config.manager import ConfigError, ConfigManager, merge_mcp_servers
 from events.bus import EventBus
 from events.event_types import (
     Event, STEP_START, STEP_DONE, TOOL_RESULT, TOOL_CALL, EXEC_STEP_FAILED, SESSION_END,
@@ -241,6 +241,7 @@ async def rescan_context_layers():
         "canon_files": detection["canon_files"],
         "skills_dirs": detection["skills_dirs"],
     }
+    merge_mcp_servers(current, detection.get("mcp_servers") or [])
     try:
         _config_mgr.write_raw(current)
     except ValueError as e:

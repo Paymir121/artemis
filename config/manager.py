@@ -74,7 +74,7 @@ _DEFAULTS: dict = {
             "canon_files": [],
             "skills_dirs": [],
         },
-        "max_canon_bytes": 4000,
+        "max_canon_bytes": 8000,
         "max_skills_injected": 3,
         "max_skill_bytes": 2000,
     },
@@ -254,7 +254,7 @@ def _build_snapshot(merged: dict) -> ConfigSnapshot:
         context_layers_import_canon=tuple(layers_canon),
         context_layers_import_skills=tuple(layers_skills),
         context_layers_max_canon_bytes=_coerce(
-            "context_layers", "max_canon_bytes", layers.get("max_canon_bytes", 4000), int
+            "context_layers", "max_canon_bytes", layers.get("max_canon_bytes", 8000), int
         ),
         context_layers_max_skills_injected=_coerce(
             "context_layers", "max_skills_injected", layers.get("max_skills_injected", 3), int
@@ -263,6 +263,23 @@ def _build_snapshot(merged: dict) -> ConfigSnapshot:
             "context_layers", "max_skill_bytes", layers.get("max_skill_bytes", 2000), int
         ),
     )
+
+
+def merge_mcp_servers(raw: dict, incoming: list) -> None:
+    """Add newly detected MCP servers; never drop ones the user already configured."""
+    if not incoming:
+        return
+    mcp = raw.setdefault("mcp", {})
+    if not isinstance(mcp, dict):
+        return
+    servers = list(mcp.get("servers") or [])
+    have = {s.get("name") for s in servers if isinstance(s, dict)}
+    for spec in incoming:
+        name = spec.get("name") if isinstance(spec, dict) else None
+        if name and name not in have:
+            servers.append(spec)
+            have.add(name)
+    mcp["servers"] = servers
 
 
 class ConfigManager:
@@ -312,6 +329,7 @@ class ConfigManager:
                 "skills_dirs": detection["skills_dirs"],
             },
         }
+        merge_mcp_servers(new_raw, detection.get("mcp_servers") or [])
         try:
             self.write_raw(new_raw)
         except ValueError as e:

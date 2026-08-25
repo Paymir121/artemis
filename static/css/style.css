@@ -252,11 +252,8 @@ body {
 }
 
 .chat-topbar {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 14px 20px;
+    display: block;
+    padding: 14px 20px 12px;
     border-bottom: 1px solid #F0F4FA;
     flex-shrink: 0;
     background: #FFFFFF;
@@ -265,24 +262,39 @@ body {
     font-size: 15px;
     font-weight: 650;
     color: #242731;
-    max-width: 640px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .chat-topbar .current-action {
     text-align: left;
-    max-width: 640px;
+    max-width: none;
     margin-top: 2px;
 }
 
-.chat-topbar-actions {
+.chat-statusbar {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: space-between;
     gap: 10px;
+    padding: 6px 14px;
+    border-top: 1px solid #E8EDF7;
+    background: #F7F9FC;
     flex-shrink: 0;
+    min-height: 40px;
+}
+.chat-statusbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex-wrap: wrap;
+    justify-content: flex-end;
+}
+.chat-statusbar .btn-copy,
+.chat-statusbar .btn-rules,
+.chat-statusbar .btn-battle {
+    padding: 4px 10px;
+    font-size: 11px;
 }
 
 .btn-copy {
@@ -457,7 +469,10 @@ body {
 }
 
 .chat-app #showLogBtn {
-    bottom: 148px;
+    position: static;
+    right: auto;
+    bottom: auto;
+    z-index: auto;
 }
 
 .chat-row { display: flex; }

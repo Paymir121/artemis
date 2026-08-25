@@ -16,7 +16,7 @@ def home(tmp_path, monkeypatch):
 
 def test_nothing_found_returns_empty(home):
     assert ed.detect_agent_environment() == {
-        "canon_files": [], "skills_dirs": [], "used_toolkit": False, "found": [],
+        "canon_files": [], "skills_dirs": [], "mcp_servers": [], "used_toolkit": False, "found": [],
     }
 
 
@@ -92,3 +92,59 @@ def test_agent_toolkit_env_var_overrides_default_location(tmp_path, home, monkey
     result = ed.detect_agent_environment()
     assert result["used_toolkit"] is True
     assert result["canon_files"] == [str(canon)]
+
+
+def test_toolkit_mcp_servers_mapping_detected(home):
+    (home / ".claude").mkdir()
+    (home / ".claude" / "toolkit.json").write_text(json.dumps({
+        "toolkit": {
+            "mcp_servers": {
+                "my-server": {"command": "npx", "args": ["-y", "@scope/server"], "env": {"X": "1"}},
+            },
+        },
+    }), encoding="utf-8")
+
+    result = ed.detect_agent_environment()
+    assert result["used_toolkit"] is True
+    assert result["mcp_servers"] == [
+        {"name": "my-server", "command": ["npx", "-y", "@scope/server"], "env": {"X": "1"}, "enabled": True},
+    ]
+    assert "my-server" in result["found"]
+
+
+def test_cursor_mcp_json_used_when_toolkit_has_no_mcp_servers(home):
+    (home / ".claude").mkdir()
+    canon = home / ".claude" / "CLAUDE.md"
+    canon.write_text("canon", encoding="utf-8")
+    (home / ".claude" / "toolkit.json").write_text(
+        json.dumps({"toolkit": {"user_canon": str(canon)}}), encoding="utf-8",
+    )
+    (home / ".cursor").mkdir()
+    (home / ".cursor" / "mcp.json").write_text(json.dumps({
+        "mcpServers": {"cursor-srv": {"command": "npx", "args": ["-y", "@scope/cursor"]}},
+    }), encoding="utf-8")
+
+    result = ed.detect_agent_environment()
+    assert result["used_toolkit"] is True
+    assert result["mcp_servers"] == [
+        {"name": "cursor-srv", "command": ["npx", "-y", "@scope/cursor"], "env": {}, "enabled": True},
+    ]
+
+
+def test_direct_candidates_also_pick_up_cursor_mcp_json(home):
+    (home / ".cursor").mkdir()
+    (home / ".cursor" / "mcp.json").write_text(json.dumps({
+        "mcpServers": {"cursor-srv": {"command": "npx", "args": ["-y", "@scope/cursor"]}},
+    }), encoding="utf-8")
+
+    result = ed.detect_agent_environment()
+    assert result["used_toolkit"] is False
+    assert result["mcp_servers"][0]["name"] == "cursor-srv"
+
+
+def test_malformed_cursor_mcp_json_does_not_raise(home):
+    (home / ".cursor").mkdir()
+    (home / ".cursor" / "mcp.json").write_text("{not json", encoding="utf-8")
+
+    result = ed.detect_agent_environment()  # must not raise
+    assert result["mcp_servers"] == []

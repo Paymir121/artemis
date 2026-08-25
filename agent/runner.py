@@ -9,7 +9,9 @@ import time
 from pathlib import Path
 
 from agent.code_stripper import strip_for_context
-from agent.context_layers import canon_sources, load_canon, select_skills, skills_context
+from agent.context_layers import (
+    extra_read_roots, canon_sources, load_canon, select_skills, skills_catalog, skills_context,
+)
 from agent.symbol_index import build_symbol_index_for_file
 from config.manager import ConfigSnapshot
 from core.context_budget import ContextBudget
@@ -106,7 +108,7 @@ def run_agent(
             f"  |  budget={cfg.read_file_budget_bytes:,} bytes"
         )
 
-    sandbox       = PathSandbox(root)
+    sandbox       = PathSandbox(root, extra_read_roots=extra_read_roots(cfg))
     budget        = ContextBudget(cfg.read_file_budget_bytes)
     mcp_servers   = list(cfg.mcp_servers)
     # Filled in during Phase 0 context assembly below — lets an explicit READ
@@ -604,11 +606,12 @@ def _load_layered_context(
     if context_layers is disabled or nothing was found; never fabricates
     content and never raises on a missing/unreadable source."""
     canon_text  = load_canon(root, cfg, memory)
+    catalog     = skills_catalog(root, cfg)
     skills      = select_skills(task, root, cfg)
     skills_text = skills_context(skills, cfg)
-    combined    = "\n\n".join(part for part in (canon_text, skills_text) if part)
+    combined    = "\n\n".join(part for part in (canon_text, catalog, skills_text) if part)
 
-    if canon_text or skills:
+    if canon_text or catalog or skills:
         bus.post(Event(kind=CONTEXT_LAYERS_LOADED, data={
             "canon_sources":   canon_sources(root, cfg),
             "skills_selected": [s.name for s in skills],
